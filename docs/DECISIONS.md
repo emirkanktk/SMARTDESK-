@@ -2342,3 +2342,47 @@ new tables.
   - A new one reaches an open dashboard within a minute, and a lobby screen within half a
     minute; only a notification is immediate.
   - Past the newest 5, older ones wait until newer ones end.
+
+## ADR-0066: Who is where on the floor plan, the user's own and their team's in colours of their own
+
+**Decision:**
+- On the floor plan (ADR-0041), a place in use at the time shown carries the initials of whoever
+  is there instead of its dot: the owner of the confirmed booking then, and everyone who said
+  they'd come to it (ADR-0032) - two faces at most, then "+2". The user's own are in the primary
+  indigo, with a halo around the place; their team's (ADR-0020) in teal; anyone else's in grey.
+  The place's label says it in words: "Desk 3-01 is in use until 15:00, by you", "... by Ayşe
+  Yılmaz from your team". A booking still waiting for approval holds the place but brings nobody
+  to it, and nor does an account that's gone.
+- The legend gains **You**, **Your team** (when the user has one) and **Others**, set apart from
+  Free, In use and Not available.
+- Under the plan, **Who's here** lists everyone on the floor at that time - the user first, then
+  their team, then everyone else by name - each with their places and times. Choosing a place
+  brings it into sight on the plan, sideways too on a phone, gives it the focus and makes it pulse
+  three times; a place that isn't on the plan yet is only named.
+- Who's in (ADR-0063) opens the floor plan with `spot=<resource id>`, and the plan points that
+  place out as it opens.
+- The team comes from a new `GET /api/whos-in/teammates`: the ids of the others in the caller's
+  team, the same team Who's in marks, asked once per visit. The names come with the bookings the
+  plan already loads (the calendar's), so the faces follow bookings live with no call of their own.
+- The colours are tokens, `--person-me` and `--person-team` with an ink each, checked with the
+  dataviz validator as a pair in both themes, colour-blind separation included; the initials on
+  each keep 4.5:1. Who's in's **Your team** badge turns teal too, so the team has one colour
+  across the app.
+
+**Why:**
+- A plan that only says "taken" leaves the question people ask: who is sitting there, and where
+  is my team today? The calendar already names who booked each place (ADR-0022), so the plan
+  shows nothing new about anyone, only where they are.
+- Initials keep the plan readable at a glance; the full names are a hover, a screen reader or the
+  list away.
+- Never the colour alone: the label's words, the legend and the list's **You** and **Your team**
+  badges say the same.
+- A list under the plan, because on a phone the plan scrolls sideways (ADR-0055) and finding one
+  person on it is a hunt; the list finds them and the plan points them out.
+- Ids alone from the new endpoint: the team is a set, and the plan has the names already.
+- **Rejected:** photos, which the app doesn't keep; and a "just my team" switch on the plan, which
+  Who's in's **My team** already is, by person.
+- **Trade-offs:**
+  - An Admin is in no team: they see their own places and everyone else's, never **Your team**.
+  - Someone who changes team shows in their new colour at the next visit to the page, not live.
+  - Two faces per place: a meeting with more shows "+N", and its label and the list name everyone.

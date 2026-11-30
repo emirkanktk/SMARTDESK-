@@ -30,4 +30,15 @@ describe('WhosInService', () => {
     expect(req.request.context.get(SKIP_ERROR_NOTIFICATION)).toBe(true);
     req.flush({ date: '2026-11-27', timeZone: browserTimeZone(), hasTeam: false, people: [] });
   });
+
+  it("asks for the user's teammates, and leaves failures to the floor plan (ADR-0066)", () => {
+    let userIds: string[] | undefined;
+    service.teammates().subscribe((teammates) => (userIds = teammates.userIds));
+
+    const req = http.expectOne(`${environment.apiUrl}/whos-in/teammates`);
+    expect(req.request.method).toBe('GET');
+    expect(req.request.context.get(SKIP_ERROR_NOTIFICATION)).toBe(true);
+    req.flush({ userIds: ['u-zeynep', 'u-mehmet'] });
+    expect(userIds).toEqual(['u-zeynep', 'u-mehmet']);
+  });
 });

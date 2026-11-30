@@ -1,0 +1,52 @@
+<section class="card people" aria-labelledby="people-title">
+  <!-- A space between the two, so the heading reads "Who's here 4". -->
+  <h2 id="people-title">
+    <span i18n="@@floorPeople.title">Who's here</span>&ngsp;<span class="count">{{
+      people().length
+    }}</span>
+  </h2>
+  <ul class="list">
+    @for (person of people(); track person.userId) {
+      <li class="person" [class.me]="person.relation === 'me'">
+        <span
+          class="person-avatar"
+          [class.me]="person.relation === 'me'"
+          [class.team]="person.relation === 'team'"
+          aria-hidden="true"
+          >{{ person.initials }}</span
+        >
+        <div class="who">
+          <span class="name">
+            {{ person.name }}
+            @if (person.relation === 'me') {
+              <span class="badge" i18n="@@floorPeople.you">You</span>
+            } @else if (person.relation === 'team') {
+              <span class="badge team" i18n="@@floorPeople.yourTeam">Your team</span>
+            }
+          </span>
+          <ul class="places">
+            @for (place of person.places; track place.resourceId) {
+              <li>
+                @if (place.placed) {
+                  <button
+                    type="button"
+                    class="place"
+                    [attr.aria-label]="showLabel(place)"
+                    [title]="showLabel(place)"
+                    (click)="show.emit(place.resourceId)"
+                  >
+                    {{ place.resourceName }}
+                  </button>
+                } @else {
+                  <span class="place unplaced">{{ place.resourceName }}</span>
+                }
+                <!-- Its space reads the place and the time apart; the row's gap shows it. -->
+                <span class="time"> {{ place.time }}</span>
+              </li>
+            }
+          </ul>
+        </div>
+      </li>
+    }
+  </ul>
+</section>

@@ -15,10 +15,19 @@ import { ReservationHubService } from '../../core/services/reservation-hub.servi
 import { ReservationService } from '../../core/services/reservation.service';
 import { ResourceBlockService } from '../../core/services/resource-block.service';
 import { ResourceService } from '../../core/services/resource.service';
+import { WhosInService } from '../../core/services/whos-in.service';
 import { fakeObjectUrls } from '../../../testing/object-urls';
 import { fakeReservation } from '../../../testing/reservation-fixtures';
 import { fakeResource } from '../../../testing/resource-fixtures';
-import { FloorPlan, clampPosition, spotFor, usageMark } from './floor-plan';
+import {
+  FOUND_MS,
+  FloorPlan,
+  Whose,
+  clampPosition,
+  presentFrom,
+  spotFor,
+  usageMark,
+} from './floor-plan';
 
 // Local times on Monday 12 October, so what the page prints reads the same in every time zone.
 const at = (time: string, day = '2026-10-12') => new Date(`${day}T${time}`);
@@ -78,6 +87,9 @@ function booking(
 /** The desk is in use from ten to eleven; the room is booked from two. */
 const deskBooking = booking(desk, iso('10:00'), iso('11:00'));
 const roomBooking = booking(room, iso('14:00'), iso('15:00'));
+
+/** Who's who on the plan (ADR-0066): the user is u-me, and Mehmet is in their team. */
+const WHOSE: Whose = { me: 'u-me', team: new Set(['u-mehmet']), locale: 'en-US' };
 
 /** A row of the usage report (ADR-0059). */
 function usageRow(
@@ -170,7 +182,7 @@ describe('spotFor', () => {
     const spot = spotFor(room, busy, at('10:05'), false, time);
 
     expect(spot.state).toEqual({ kind: 'busy', until: at('11:00') });
-    expect(spot.label).toBe('Meeting Room A is in use until 12:20.');
+    expect(spot.label).toBe('Meeting Room A is in use until 12:20, by Ayşe Yılmaz until 11:00.');
     expect(spot.book).toEqual(offer('12:30', '13:30'));
   });
 
@@ -198,6 +210,107 @@ describe('spotFor', () => {
     ]);
 
     expect(spotFor(room, others, at('10:05'), false, time).state.kind).toBe('free');
+  });
+
+  it("names who's there: the user, then their team, then anyone else, the owner first (ADR-0066)", () => {
+    const meeting = booking(room, iso('10:00'), iso('11:00'), {
+      userId: 'u-okan',
+      userDisplayName: 'Okan Arslan',
+      attendees: [
+        { id: 'u-zeynep', name: 'Zeynep Kaya', response: 'Accepted' },
+        { id: 'u-me', name: 'Ada Lovelace', response: 'Accepted' },
+        { id: 'u-mehmet', name: 'Mehmet Demir', response: 'Accepted' },
+        { id: 'u-deniz', name: 'Deniz Er', response: 'Declined' },
+        { id: 'u-selin', name: 'Selin Kaya', response: 'Pending' },
+        { id: 'u-gone', name: null, response: 'Accepted' },
+      ],
+    });
+
+    const spot = spotFor(room, day([meeting]), at('10:05'), false, time, WHOSE);
+
+    expect(spot.booking).toBe(meeting);
+    expect(spot.people.map((p) => `${p.initials} ${p.relation}`)).toEqual([
+      'AL me',
+      'MD team',
+      'OA other',
+      'ZK other',
+    ]);
+    expect(spot.faces.map((p) => p.name)).toEqual(['Ada Lovelace', 'Mehmet Demir']);
+    expect(spot.more).toBe(2);
+    expect(spot.label).toBe(
+      'Meeting Room A is in use until 11:00, by you, Mehmet Demir from your team, Okan Arslan, and Zeynep Kaya.',
+    );
+  });
+
+  it('lets a booking waiting for approval hold the time, but brings nobody to it', () => {
+    const waiting = spotFor(
+      room,
+      day([booking(room, iso('10:00'), iso('11:00'), { status: 'Pending' })]),
+      at('10:05'),
+      false,
+      time,
+      WHOSE,
+    );
+    // An account that's gone: nobody to name either.
+    const gone = spotFor(
+      desk,
+      day([booking(desk, iso('10:00'), iso('11:00'), { userDisplayName: null })]),
+      at('10:05'),
+      false,
+      time,
+      WHOSE,
+    );
+
+    expect(waiting.state.kind).toBe('busy');
+    expect([waiting.booking, waiting.people]).toEqual([null, []]);
+    expect(waiting.label).toBe('Meeting Room A is in use until 11:00.');
+    expect([gone.people, gone.faces, gone.more]).toEqual([[], [], 0]);
+    expect(gone.label).toBe('Desk D-1 is in use until 11:00.');
+  });
+});
+
+describe('presentFrom', () => {
+  it('lists everyone at a place once, with each place, the user first, then the team (ADR-0066)', () => {
+    const time = (date: Date) => date.toTimeString().slice(0, 5);
+    const day = {
+      bookings: [
+        booking(desk, iso('09:00'), iso('17:00'), {
+          userId: 'u-zeynep',
+          userDisplayName: 'Zeynep Kaya',
+        }),
+        booking(room, iso('10:00'), iso('11:00'), {
+          userId: 'u-mehmet',
+          userDisplayName: 'Mehmet Demir',
+          attendees: [
+            { id: 'u-zeynep', name: 'Zeynep Kaya', response: 'Accepted' },
+            { id: 'u-me', name: 'Ada Lovelace', response: 'Accepted' },
+          ],
+        }),
+        booking(camera, iso('10:00'), iso('12:00'), {
+          userId: 'u-adam',
+          userDisplayName: 'Adam Smith',
+        }),
+      ],
+      blocks: [],
+    };
+    const spots = [room, desk, projector, camera].map((resource) =>
+      spotFor(resource, day, at('10:05'), false, time, WHOSE),
+    );
+
+    const present = presentFrom(spots, time, 'en-US');
+
+    expect(
+      present.map((person) => [
+        person.name,
+        person.relation,
+        person.places.map((p) => `${p.resourceName} ${p.time}${p.placed ? '' : ' (unplaced)'}`),
+      ]),
+    ).toEqual([
+      ['Ada Lovelace', 'me', ['Meeting Room A 10:00–11:00']],
+      ['Mehmet Demir', 'team', ['Meeting Room A 10:00–11:00']],
+      ['Adam Smith', 'other', ['Camera C-1 10:00–12:00 (unplaced)']],
+      ['Zeynep Kaya', 'other', ['Meeting Room A 10:00–11:00', 'Desk D-1 09:00–17:00']],
+    ]);
   });
 });
 
@@ -239,6 +352,7 @@ describe('FloorPlan', () => {
   let getCalendar: ReturnType<typeof vi.fn>;
   let getBlocks: ReturnType<typeof vi.fn>;
   let getUsage: ReturnType<typeof vi.fn>;
+  let teammates: ReturnType<typeof vi.fn>;
   let navigate: ReturnType<typeof vi.spyOn>;
   let hub: {
     created$: Subject<Reservation>;
@@ -270,6 +384,7 @@ describe('FloorPlan', () => {
     getCalendar = vi.fn(() => of([deskBooking, roomBooking]));
     getBlocks = vi.fn(() => of([]));
     getUsage = vi.fn(() => of(usageReport));
+    teammates = vi.fn(() => of({ userIds: [] }));
     hub = {
       created$: new Subject(),
       updated$: new Subject(),
@@ -285,6 +400,7 @@ describe('FloorPlan', () => {
         { provide: ReservationService, useValue: { getCalendar } },
         { provide: ResourceBlockService, useValue: { getBlocks } },
         { provide: ReportService, useValue: { getUsage } },
+        { provide: WhosInService, useValue: { teammates } },
         { provide: ReservationHubService, useValue: hub },
         { provide: AuthService, useValue: { currentUser, isAdmin, isManager } },
       ],
@@ -302,7 +418,7 @@ describe('FloorPlan', () => {
   });
 
   async function render(
-    inputs: { floor?: string; at?: string; view?: string; days?: string } = {},
+    inputs: { floor?: string; at?: string; view?: string; days?: string; spot?: string } = {},
   ): Promise<void> {
     fixture = TestBed.createComponent(FloorPlan);
     for (const [name, value] of Object.entries(inputs)) {
@@ -374,7 +490,7 @@ describe('FloorPlan', () => {
     expect(free.getAttribute('aria-label')).toBe('Meeting Room A is free until 14:00.');
     const busy = spot('Desk D-1')!;
     expect(busy.classList.contains('busy')).toBe(true);
-    expect(busy.getAttribute('aria-label')).toBe('Desk D-1 is in use until 11:00.');
+    expect(busy.getAttribute('aria-label')).toBe('Desk D-1 is in use until 11:00, by Ayşe Yılmaz.');
     const outOfUse = spot('Projector P-1')!;
     expect(outOfUse.tagName).toBe('SPAN');
     expect(outOfUse.getAttribute('role')).toBe('img');
@@ -419,7 +535,7 @@ describe('FloorPlan', () => {
     await fixture.whenStable();
     expect(spot('Meeting Room A')!.classList.contains('busy')).toBe(true);
     expect(spot('Meeting Room A')!.getAttribute('aria-label')).toBe(
-      'Meeting Room A is in use until 10:45.',
+      'Meeting Room A is in use until 10:45, by Ayşe Yılmaz.',
     );
 
     hub.updated$.next({ ...now, startDateTime: iso('12:00'), endDateTime: iso('13:00') });
@@ -473,7 +589,7 @@ describe('FloorPlan', () => {
     expect(getBlocks).toHaveBeenCalledWith(day);
     expect(element.querySelector<HTMLInputElement>('#at')!.value).toBe('2026-10-13T10:00');
     expect(spot('Meeting Room A')!.getAttribute('aria-label')).toBe(
-      'Meeting Room A is in use until 10:30.',
+      'Meeting Room A is in use until 10:30, by Ayşe Yılmaz.',
     );
     expect(bookingOf(spot('Meeting Room A')!)).toEqual({
       resourceId: room.id,
@@ -889,6 +1005,129 @@ describe('FloorPlan', () => {
       expect(element.querySelector('.view-switch')).toBeNull();
       expect(getUsage).not.toHaveBeenCalled();
       expect(spot('Meeting Room A')!.classList).toContain('free');
+    });
+  });
+
+  describe('who is where (ADR-0066)', () => {
+    beforeEach(() => {
+      // The user (user-admin) has the desk all day; Mehmet, from their team, has the room for a
+      // meeting Zeynep and Okan come to.
+      teammates.mockReturnValue(of({ userIds: ['u-mehmet'] }));
+      getCalendar.mockReturnValue(
+        of([
+          booking(desk, iso('09:00'), iso('17:00'), {
+            userId: 'user-admin',
+            userDisplayName: 'Ada Lovelace',
+          }),
+          booking(room, iso('10:00'), iso('11:00'), {
+            userId: 'u-mehmet',
+            userDisplayName: 'Mehmet Demir',
+            attendees: [
+              { id: 'u-zeynep', name: 'Zeynep Kaya', response: 'Accepted' },
+              { id: 'u-okan', name: 'Okan Arslan', response: 'Accepted' },
+            ],
+          }),
+        ]),
+      );
+    });
+
+    /** The faces a place shows, with whose they are. */
+    function faces(name: string): string[] {
+      return [...spot(name)!.querySelectorAll('.person-avatar')].map((face) => {
+        const whose = ['me', 'team'].find((c) => face.classList.contains(c)) ?? 'other';
+        return `${text(face)} ${whose}`;
+      });
+    }
+
+    function legend(): string[] {
+      return [...element.querySelectorAll('.legend li')].map(text);
+    }
+
+    function foundTimers(timers: ReturnType<typeof vi.spyOn>) {
+      return timers.mock.calls.filter(([, ms]: unknown[]) => ms === FOUND_MS);
+    }
+
+    it("shows who's at each place in use in initials, the user's own and their team's in their colours", async () => {
+      await render();
+
+      expect(teammates).toHaveBeenCalledTimes(1);
+      expect(faces('Desk D-1')).toEqual(['AL me']);
+      expect(spot('Desk D-1')!.classList).toContain('mine');
+      expect(spot('Desk D-1')!.getAttribute('aria-label')).toBe(
+        'Desk D-1 is in use until 17:00, by you.',
+      );
+      expect(faces('Meeting Room A')).toEqual(['MD team', 'OA other', '+1 other']);
+      expect(spot('Meeting Room A')!.classList).not.toContain('mine');
+      expect(spot('Meeting Room A')!.getAttribute('aria-label')).toBe(
+        'Meeting Room A is in use until 11:00, by Mehmet Demir from your team, Okan Arslan, and Zeynep Kaya.',
+      );
+      // Out of use: its dot, and nobody.
+      expect(faces('Projector P-1')).toEqual([]);
+      expect(spot('Projector P-1')!.querySelector('.dot')).not.toBeNull();
+      expect(legend()).toEqual(['Free', 'In use', 'Not available', 'You', 'Your team', 'Others']);
+    });
+
+    it("lists who's here under the plan, and points a place out on it for a moment", async () => {
+      const timers = vi.spyOn(globalThis, 'setTimeout');
+      await render();
+
+      const list = element.querySelector<HTMLElement>('app-floor-people')!;
+      expect(text(list.querySelector('h2')!)).toBe("Who's here 4");
+      expect([...list.querySelectorAll('.person .name')].map(text)).toEqual([
+        'Ada Lovelace You',
+        'Mehmet Demir Your team',
+        'Okan Arslan',
+        'Zeynep Kaya',
+      ]);
+
+      await click(button('Meeting Room A', list));
+
+      const room = spot('Meeting Room A')!;
+      expect(room.classList).toContain('found');
+      expect(document.activeElement).toBe(room);
+      // A moment later it's just a place again.
+      const [[later]] = foundTimers(timers);
+      (later as () => void)();
+      await fixture.whenStable();
+      expect(room.classList).not.toContain('found');
+    });
+
+    it('points out the place the address names as the plan opens, and only once', async () => {
+      const timers = vi.spyOn(globalThis, 'setTimeout');
+      await render({ spot: desk.id });
+
+      expect(spot('Desk D-1')!.classList).toContain('found');
+      expect(document.activeElement).toBe(spot('Desk D-1'));
+
+      // Another time on the plan doesn't point it out again.
+      fixture.componentRef.setInput('at', iso('12:00'));
+      await fixture.whenStable();
+      expect(foundTimers(timers)).toHaveLength(1);
+    });
+
+    it('points out nothing for a place that is not on the plan, nor in the usage view', async () => {
+      await render({ spot: camera.id });
+      expect(element.querySelector('.spot.found')).toBeNull();
+
+      fixture.destroy();
+      await render({ spot: desk.id, view: 'usage' });
+      expect(element.querySelector('.spot.found')).toBeNull();
+      expect(element.querySelector('app-floor-people')).toBeNull();
+    });
+
+    it('does without the team when it cannot be had', async () => {
+      teammates.mockReturnValue(throwError(() => new Error('offline')));
+      await render();
+
+      expect(faces('Meeting Room A')).toEqual(['MD other', 'OA other', '+1 other']);
+      expect(legend()).not.toContain('Your team');
+    });
+
+    it('lists nobody when nobody is in', async () => {
+      getCalendar.mockReturnValue(of([]));
+      await render();
+
+      expect(element.querySelector('app-floor-people')).toBeNull();
     });
   });
 });

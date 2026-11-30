@@ -591,6 +591,20 @@ plan by the lift.
 - Point out: it's an Admin's to post, each person's to hide, and never the colour alone - each
   kind has its icon and its name (ADR-0065).
 
+### 36. Who's where on the floor
+
+- As Ayşe: **Floor plan**, 5th Floor, now. The places in use show who's there in initials:
+  Ayşe's own in indigo, with a halo, her team's - Zeynep's, Mehmet's - in teal, anyone else's
+  in grey; the legend says which is which. Hover a place, or hear it with a screen reader:
+  "Desk 5-02 is in use until 17:30, by Zeynep Kaya from your team".
+- Under the plan, **Who's here** lists everyone on the floor then, Ayşe first, then her team.
+  Choose a place there: the plan brings it into sight and makes it pulse. On the phone the plan
+  scrolls sideways to it.
+- In **Who's in**, choose someone's place: the floor plan opens at it, pointing it out.
+- Point out: it's what the calendar already shows - who booked what - put where it is; the
+  team comes from one call and the names from the bookings the plan loads anyway, so it stays
+  live; and never the colour alone (ADR-0066).
+
 ## Talking points
 
 - **Structure:** standalone components and signals, one folder per screen, typed API clients in

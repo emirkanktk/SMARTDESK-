@@ -1,4 +1,4 @@
-import { formatDate, formatPercent } from '@angular/common';
+import { DOCUMENT, NgTemplateOutlet, formatDate, formatPercent } from '@angular/common';
 import {
   Component,
   DestroyRef,
@@ -7,9 +7,11 @@ import {
   LOCALE_ID,
   afterNextRender,
   computed,
+  effect,
   inject,
   input,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
@@ -29,6 +31,7 @@ import { ReservationHubService } from '../../core/services/reservation-hub.servi
 import { ReservationService } from '../../core/services/reservation.service';
 import { ResourceBlockService } from '../../core/services/resource-block.service';
 import { ResourceService } from '../../core/services/resource.service';
+import { WhosInService } from '../../core/services/whos-in.service';
 import {
   addDays,
   addMinutes,
@@ -40,9 +43,11 @@ import {
   toDateTimeLocal,
 } from '../../shared/utils/date-time';
 import { HeatLevel, heatLevel, heatSteps } from '../../shared/utils/heat-scale';
+import { initialsOf } from '../../shared/utils/initials';
 import { preparePhoto } from '../../shared/utils/photo';
 import { canManageResource } from '../../shared/utils/resource-access';
 import { RoomNow, roomNowFor } from '../../shared/utils/room-now';
+import { FloorPeople, PresentPerson, Relation, SpotPerson } from './floor-people';
 
 /** How long a booking started from the plan is, unless something else starts sooner. */
 export const PLAN_BOOKING_MINUTES = 60;
@@ -59,8 +64,22 @@ const GRID_RATIO = '16 / 10';
 /** The periods the plan shows each place's use over, in days, the last of them today (ADR-0059). */
 export const USAGE_PERIODS = [7, 30, 90] as const;
 const DEFAULT_USAGE_DAYS = 30;
+/** How many faces a place shows; more are counted ("+2"). */
+export const FACES_SHOWN = 2;
+/** How long a place pointed out on the plan stays marked: its three pulses. */
+export const FOUND_MS = 2400;
 
 type Day = { bookings: Reservation[]; blocks: ResourceBlock[] };
+
+/** Who the user is, to tell their own and their team's bookings from others' (ADR-0066). */
+export interface Whose {
+  me: string;
+  team: ReadonlySet<string>;
+  locale: string;
+}
+
+const NOBODY: Whose = { me: '', team: new Set(), locale: 'en-US' };
+const RELATION_ORDER: Record<Relation, number> = { me: 0, team: 1, other: 2 };
 
 /** A resource on the floor at the chosen time: what it's doing, and where choosing it leads. */
 export interface Spot {
@@ -75,6 +94,16 @@ export interface Spot {
   label: string;
   /** The caller may move it on the plan (ADR-0022). */
   mayMove: boolean;
+  /** The confirmed booking it's in use for at the time shown; null without one. */
+  booking: Reservation | null;
+  /**
+   * Who's there for that booking (ADR-0066): its owner and whoever said they'd come, the user
+   * first, then their team, then anyone else. Empty when it's free, or nobody's known.
+   */
+  people: SpotPerson[];
+  /** The faces it shows, and how many more there are. */
+  faces: SpotPerson[];
+  more: number;
 }
 
 /** How much a resource was used over the period shown (ADR-0059): its step, and in words. */
@@ -89,13 +118,15 @@ export interface UsageMark {
 /**
  * Where everything is on a floor, and what it's doing at a chosen time (ADR-0041): each
  * resource sits on the plan an Admin uploaded, green when free, red when in use, grey when out
- * of use, and choosing one opens the booking form for it from when it's free. Bookings come in
+ * of use, and choosing one opens the booking form for it from when it's free. A place in use
+ * shows who's there in initials, the user's own and their team's in colours of their own, and
+ * a list under the plan names them all, pointing each place out (ADR-0066). Bookings come in
  * live, and "now" follows the clock. Whoever may edit a resource arranges the floor: drags it
  * to its place, or moves it with the arrow keys; an Admin uploads the plan. An Admin also sees
  * how much each place was used over the last days instead (ADR-0059), from the usage report.
  */
 @Component({
-  imports: [RouterLink],
+  imports: [RouterLink, NgTemplateOutlet, FloorPeople],
   selector: 'app-floor-plan',
   styleUrl: './floor-plan.scss',
   templateUrl: './floor-plan.html',
@@ -107,19 +138,30 @@ export class FloorPlan {
   /** "usage" for how much each place was used, over `days` (7, 30 or 90; 30 when left out). */
   readonly view = input<string>();
   readonly days = input<string>();
+  /** A resource to point out on the plan as it opens, from Who's in (ADR-0066). */
+  readonly spot = input<string>();
 
   private readonly floorPlans = inject(FloorPlanService);
   private readonly resourceService = inject(ResourceService);
   private readonly reportService = inject(ReportService);
   private readonly reservationService = inject(ReservationService);
   private readonly blockService = inject(ResourceBlockService);
+  private readonly whosIn = inject(WhosInService);
   private readonly hub = inject(ReservationHubService);
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly locale = inject(LOCALE_ID);
   private readonly injector = inject(Injector);
+  private readonly document = inject(DOCUMENT);
   private readonly planElement = viewChild<ElementRef<HTMLElement>>('plan');
+
+  /** The others in the user's team (ADR-0066): none until they're known, or if they can't be. */
+  private readonly teammates = signal<ReadonlySet<string>>(new Set());
+  protected readonly hasTeam = computed(() => this.teammates().size > 0);
+  /** The place pointed out on the plan for a moment: from the list of who's here, or `spot`. */
+  protected readonly found = signal<string | null>(null);
+  private foundTimer: ReturnType<typeof setTimeout> | undefined;
 
   protected readonly floors = signal<Floor[]>([]);
   private readonly resources = signal<Resource[]>([]);
@@ -202,6 +244,7 @@ export class FloorPlan {
       isAdmin: this.auth.isAdmin(),
       isManager: this.auth.isManager(),
     };
+    const whose: Whose = { me: who.id, team: this.teammates(), locale: this.locale };
     const when = (date: Date) => this.when(date);
     const past = this.moment().getTime() < this.now() - PAST_AFTER_MS;
     return this.onFloor().map((resource) => {
@@ -211,12 +254,17 @@ export class FloorPlan {
         this.moment(),
         canManageResource(resource, who),
         when,
+        whose,
       );
       return past ? { ...spot, book: null } : spot;
     });
   });
   protected readonly placed = computed(() => this.spots().filter((s) => s.resource.position));
   protected readonly unplaced = computed(() => this.spots().filter((s) => !s.resource.position));
+  /** Everyone at a place on this floor at the time shown (ADR-0066), for the list under the plan. */
+  protected readonly present = computed(() =>
+    presentFrom(this.spots(), (date) => this.when(date), this.locale),
+  );
   /** The resources the caller may move: the list to place or take off while arranging. */
   protected readonly movable = computed(() => this.spots().filter((s) => s.mayMove));
 
@@ -326,10 +374,60 @@ export class FloorPlan {
     interval(60_000)
       .pipe(takeUntilDestroyed())
       .subscribe(() => this.now.set(Date.now()));
+
+    // Whose bookings are the team's (ADR-0066). Without them the plan only tells the user's own.
+    this.whosIn
+      .teammates()
+      .pipe(
+        map((teammates) => new Set(teammates.userIds)),
+        catchError(() => of(new Set<string>())),
+        takeUntilDestroyed(),
+      )
+      .subscribe((team) => this.teammates.set(team));
+
+    // The place the address points at (`spot`, from Who's in), once the plan shows it: once for
+    // each place asked for, so choosing another time doesn't point it out again.
+    let pointedAt: string | undefined;
+    effect(() => {
+      const id = this.spot();
+      if (!id || id === pointedAt || this.usageView()) return;
+      if (!this.placed().some((spot) => spot.resource.id === id)) return;
+      pointedAt = id;
+      untracked(() => this.showOnPlan(id));
+    });
+    inject(DestroyRef).onDestroy(() => clearTimeout(this.foundTimer));
   }
 
   protected retry(): void {
     this.retries.next();
+  }
+
+  /**
+   * Points a place out on the plan (ADR-0066): brought into sight - sideways too, on a phone -
+   * and given the focus, it pulses for a moment.
+   */
+  protected showOnPlan(resourceId: string): void {
+    clearTimeout(this.foundTimer);
+    this.found.set(resourceId);
+    this.foundTimer = setTimeout(() => this.found.set(null), FOUND_MS);
+    afterNextRender(
+      () => {
+        const target = this.planElement()?.nativeElement.querySelector<HTMLElement>(
+          `[data-resource="${resourceId}"]`,
+        );
+        if (!target) return;
+        const still = this.document.defaultView?.matchMedia?.(
+          '(prefers-reduced-motion: reduce)',
+        ).matches;
+        target.scrollIntoView?.({
+          behavior: still ? 'auto' : 'smooth',
+          block: 'center',
+          inline: 'center',
+        });
+        target.focus({ preventScroll: true });
+      },
+      { injector: this.injector },
+    );
   }
 
   protected selectFloor(event: Event): void {
@@ -585,13 +683,17 @@ export class FloorPlan {
   }
 }
 
-/** A resource at `at`: its colour, its sentence, and the booking it offers. */
+/**
+ * A resource at `at`: its colour, its sentence, the booking it offers, and who's there then,
+ * told apart by `whose` (ADR-0066).
+ */
 export function spotFor(
   resource: Resource,
   day: Day,
   at: Date,
   mayMove: boolean,
   when: (date: Date) => string,
+  whose: Whose = NOBODY,
 ): Spot {
   const own = {
     bookings: day.bookings.filter((r) => r.resourceId === resource.id),
@@ -600,12 +702,14 @@ export function spotFor(
   const stateAt = (time: Date) => roomNowFor(resource, own, time.getTime());
   const state = stateAt(at);
   const name = resource.name;
+  const nobody = { booking: null, people: [], faces: [], more: 0 };
   switch (state.kind) {
     case 'free':
       return {
         resource,
         state,
         mayMove,
+        ...nobody,
         book: offerFrom(resource.id, at, stateAt),
         label: state.until
           ? $localize`:@@floorPlan.freeUntil:${name}:resource: is free until ${when(state.until)}:time:.`
@@ -613,12 +717,18 @@ export function spotFor(
       };
     case 'busy': {
       const freeAt = freeAgain(state.until, stateAt);
+      const booking = bookingAt(own.bookings, at);
+      const people = booking ? peopleOf(booking, whose) : [];
       return {
         resource,
         state,
         mayMove,
+        booking,
+        people,
+        faces: people.slice(0, FACES_SHOWN),
+        more: Math.max(0, people.length - FACES_SHOWN),
         book: offerFrom(resource.id, freeAt, stateAt),
-        label: $localize`:@@floorPlan.busyUntil:${name}:resource: is in use until ${when(freeAt)}:time:.`,
+        label: busyLabel(name, freeAt, booking, people, when, whose.locale),
       };
     }
     case 'unavailable':
@@ -626,9 +736,116 @@ export function spotFor(
         resource,
         state,
         mayMove,
+        ...nobody,
         book: null,
         label: $localize`:@@floorPlan.unavailable:${name}:resource: can't be booked: ${state.reason}:reason:.`,
       };
+  }
+}
+
+/**
+ * Who's there for `booking` (ADR-0066): its owner and whoever said they'd come, by name - the
+ * user first, then their team, the owner before the rest. Someone whose account is gone isn't
+ * named, so isn't there.
+ */
+export function peopleOf(booking: Reservation, whose: Whose): SpotPerson[] {
+  const person = (userId: string, name: string): SpotPerson => ({
+    userId,
+    name,
+    initials: initialsOf(name, whose.locale),
+    relation: userId === whose.me ? 'me' : whose.team.has(userId) ? 'team' : 'other',
+  });
+  const owner = booking.userDisplayName ? [person(booking.userId, booking.userDisplayName)] : [];
+  const coming = booking.attendees
+    .filter((a) => a.response === 'Accepted' && a.name && a.id !== booking.userId)
+    .map((a) => person(a.id, a.name!))
+    .sort((a, b) => a.name.localeCompare(b.name, whose.locale));
+  // A stable sort: the owner stays ahead of those coming as close to the user.
+  return [...owner, ...coming].sort(
+    (a, b) => RELATION_ORDER[a.relation] - RELATION_ORDER[b.relation],
+  );
+}
+
+/**
+ * Everyone at a place at the time the plan shows (ADR-0066), each once with every place they're
+ * at then: the user first, then their team, then anyone else, by name.
+ */
+export function presentFrom(
+  spots: Spot[],
+  when: (date: Date) => string,
+  locale: string,
+): PresentPerson[] {
+  const people = new Map<string, PresentPerson>();
+  for (const spot of spots) {
+    if (!spot.booking) continue;
+    const place = {
+      resourceId: spot.resource.id,
+      resourceName: spot.resource.name,
+      time: `${when(new Date(spot.booking.startDateTime))}–${when(new Date(spot.booking.endDateTime))}`,
+      placed: !!spot.resource.position,
+    };
+    for (const person of spot.people) {
+      const known = people.get(person.userId);
+      if (known) {
+        known.places.push(place);
+      } else {
+        people.set(person.userId, { ...person, places: [place] });
+      }
+    }
+  }
+  return [...people.values()].sort(
+    (a, b) =>
+      RELATION_ORDER[a.relation] - RELATION_ORDER[b.relation] ||
+      a.name.localeCompare(b.name, locale),
+  );
+}
+
+/** The confirmed booking a resource is in use for at `at`; one waiting for approval brings nobody. */
+function bookingAt(bookings: Reservation[], at: Date): Reservation | null {
+  const time = at.getTime();
+  return (
+    bookings.find(
+      (r) =>
+        r.status === 'Confirmed' &&
+        new Date(r.startDateTime).getTime() <= time &&
+        time < new Date(r.endDateTime).getTime(),
+    ) ?? null
+  );
+}
+
+/**
+ * "Desk 3-01 is in use until 15:00, by you." - or, when another booking follows straight on,
+ * until when they're the ones there.
+ */
+function busyLabel(
+  name: string,
+  freeAt: Date,
+  booking: Reservation | null,
+  people: SpotPerson[],
+  when: (date: Date) => string,
+  locale: string,
+): string {
+  if (!booking || people.length === 0) {
+    return $localize`:@@floorPlan.busyUntil:${name}:resource: is in use until ${when(freeAt)}:time:.`;
+  }
+  const who = new Intl.ListFormat(locale, { style: 'long', type: 'conjunction' }).format(
+    people.map(personWords),
+  );
+  const end = new Date(booking.endDateTime);
+  return end.getTime() === freeAt.getTime()
+    ? $localize`:@@floorPlan.busyUntilBy:${name}:resource: is in use until ${when(freeAt)}:time:, by ${who}:people:.`
+    : $localize`:@@floorPlan.busyUntilByUntil:${name}:resource: is in use until ${when(freeAt)}:time:, by ${who}:people: until ${when(end)}:end:.`;
+}
+
+/** Someone as a sentence names them: "you", "Ayşe Yılmaz from your team", or their name. */
+function personWords(person: SpotPerson): string {
+  switch (person.relation) {
+    case 'me':
+      return $localize`:@@floorPlan.byYou:you`;
+    case 'team':
+      return $localize`:@@floorPlan.byTeammate:${person.name}:name: from your team`;
+    default:
+      return person.name;
   }
 }
 

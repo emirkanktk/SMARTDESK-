@@ -3,7 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { SKIP_ERROR_NOTIFICATION } from '../interceptors/http-context.tokens';
-import { WhosIn } from '../models/whos-in.model';
+import { Teammates, WhosIn } from '../models/whos-in.model';
 import { browserTimeZone } from './dashboard.service';
 
 /**
@@ -19,6 +19,16 @@ export class WhosInService {
   get(date: string): Observable<WhosIn> {
     return this.http.get<WhosIn>(this.baseUrl, {
       params: { date, timeZone: browserTimeZone() },
+      context: new HttpContext().set(SKIP_ERROR_NOTIFICATION, true),
+    });
+  }
+
+  /**
+   * The others in the user's team (ADR-0066). The floor plan does without them when they can't
+   * be had, so a failure isn't toasted either.
+   */
+  teammates(): Observable<Teammates> {
+    return this.http.get<Teammates>(`${this.baseUrl}/teammates`, {
       context: new HttpContext().set(SKIP_ERROR_NOTIFICATION, true),
     });
   }

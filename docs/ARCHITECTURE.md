@@ -429,6 +429,11 @@ picker drops seconds and any difference would count as a change.
   `GET /api/announcements` every minute and keeps the ones a person hid in `localStorage`, by
   account) and as the live preview on `/admin/announcements`. The lobby screen gets them in its own
   answer and runs them one at a time (`LobbyNews`).
+- **Who's where on the floor plan (ADR-0066).** `spotFor` gives each place in use the people
+  there then - the booking's owner and who said they'd come, from the calendar the plan loads
+  anyway - told apart by the user's id and their team's (`GET /api/whos-in/teammates`, once a
+  visit). The faces are the global `.person-avatar` (`.me`, `.team`), the list under the plan
+  `<app-floor-people>`; choosing a place there, or `?spot=` from Who's in, points it out.
 - **The page without an account (ADR-0050).** While nobody is signed in, `visitorGuard` (a
   `canMatch`) gives `/check-in/:resourceId` a page of its own outside the shell, `DoorVisit`. It
   asks `GET /api/door/{id}/visit` with the code in a header through `DoorVisitService`, draws

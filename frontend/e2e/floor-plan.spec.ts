@@ -1,3 +1,4 @@
+import AxeBuilder from '@axe-core/playwright';
 import { Page } from '@playwright/test';
 import { expect, retire, test, TestResource } from './support';
 
@@ -26,8 +27,23 @@ async function drawnPlan(page: Page): Promise<Buffer> {
 /** The floor plan page for one floor. */
 const floorPage = (location: string) => `/floor-plan?floor=${encodeURIComponent(location)}`;
 
+/**
+ * Nothing axe finds on the page against WCAG 2.1 AA and its best practices: the faces on the plan
+ * and the list of who's here included (ADR-0066), which the screens' own scan seldom meets.
+ */
+async function scanned(page: Page, theme: string): Promise<void> {
+  const { violations } = await new AxeBuilder({ page })
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'best-practice'])
+    .analyze();
+  expect(
+    violations.map((v) => `${v.id} x${v.nodes.length}: ${v.nodes[0]?.target.join(' ') ?? ''}`),
+    `axe on the floor plan, ${theme}`,
+  ).toEqual([]);
+}
+
 // The floor plan (ADR-0041): an Admin uploads a floor's plan and places a resource on it; an
-// employee sees it free, sees it taken the moment someone books it, and books it from there.
+// employee sees it free, sees it taken the moment someone books it - by whom (ADR-0066) - and
+// books it from there.
 test('an Admin draws up a floor, and an employee sees it fill up live', async ({ admin, open }) => {
   const location = `E2E plan ${Date.now().toString(36).toUpperCase()}`;
   const types = (await (await admin.get('resource-types')).json()) as { id: string }[];
@@ -123,8 +139,30 @@ test('an Admin draws up a floor, and an employee sees it fill up live', async ({
     });
     expect(booked.status(), 'book it elsewhere').toBe(201);
     await expect(spot).toHaveClass(/\bbusy\b/);
-    // "until 10:59", or near midnight "until Tue 13 Oct, 00:29".
-    await expect(spot).toHaveAttribute('aria-label', /is in use until .*\d\d:\d\d\.$/);
+    // "until 10:59", or near midnight "until Tue 13 Oct, 00:29" - and who's there (ADR-0066).
+    await expect(spot).toHaveAttribute(
+      'aria-label',
+      /is in use until .*\d\d:\d\d, by System Admin\.$/,
+    );
+
+    // Who's there (ADR-0066): the Admin's initials - someone else's for Ayşe, their own for the
+    // Admin - and the list under the plan, which points the place out.
+    await expect(spot.locator('.person-avatar')).toHaveText('SA');
+    await expect(spot.locator('.person-avatar')).not.toHaveClass(/\b(me|team)\b/);
+    const own = page.locator('.plan .spot', { hasText: resource.name });
+    await expect(own.locator('.person-avatar.me')).toHaveText('SA');
+    await expect(own).toHaveClass(/\bmine\b/);
+    const here = ayse.locator('app-floor-people .person', { hasText: 'System Admin' });
+    await expect(here).toContainText(resource.name);
+    await scanned(ayse, 'light');
+    await here.getByRole('button', { name: `Show ${resource.name} on the plan` }).click();
+    await expect(spot).toHaveClass(/\bfound\b/);
+    await expect(spot).toBeFocused();
+    await expect(spot).not.toHaveClass(/\bfound\b/);
+    await ayse.evaluate(() => localStorage.setItem('smartdesk_theme', 'dark'));
+    await ayse.reload();
+    await expect(spot.locator('.person-avatar')).toHaveText('SA');
+    await scanned(ayse, 'dark');
 
     // From there, the booking form for when it's free again.
     await spot.click();

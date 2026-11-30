@@ -57,6 +57,12 @@
   background: var(--color-danger);
 }
 
+// Whose a place is (ADR-0066), set apart from what the colours of the places mean.
+.legend-people {
+  padding-left: var(--space-4);
+  border-left: 1px solid var(--color-border);
+}
+
 // A step of the heat scale, outlined so the palest shows on the page too.
 .swatch {
   flex: none;
@@ -176,9 +182,29 @@
     border-style: dashed;
   }
 
+  // Who's there instead of the dot, snug in the pill's round end (ADR-0066); the user's own
+  // place has a halo of their colour.
+  &.with-people {
+    padding-left: 0.125rem;
+  }
+
+  &.mine {
+    box-shadow:
+      0 0 0 3px color-mix(in srgb, var(--person-me) 35%, transparent),
+      0 1px 3px rgb(0 0 0 / 0.18);
+  }
+
   &:hover {
     z-index: 2;
     max-width: none;
+  }
+
+  // Pointed out from the list of who's here: in front, pulsing a few times (the global
+  // point-out keyframes).
+  &.found {
+    z-index: 3;
+    max-width: none;
+    animation: point-out 0.8s var(--ease-out) 3;
   }
 
   &:focus-visible {
@@ -186,6 +212,14 @@
     max-width: none;
     outline: 3px solid var(--color-primary);
     outline-offset: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spot.found {
+    animation: none;
+    outline: 3px solid var(--color-primary);
+    outline-offset: 3px;
   }
 }
 

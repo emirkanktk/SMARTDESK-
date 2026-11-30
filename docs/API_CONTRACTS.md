@@ -1013,6 +1013,7 @@ and everyone who accepted an invitation to one, with each place and time.
 | Method | Path | Auth | Command/Query | Notes |
 |---|---|---|---|---|
 | GET | `/api/whos-in?date=2026-11-27&timeZone=Europe/Istanbul` | any authenticated user | `GetWhosInQuery` | the bookings overlapping that local day: Confirmed only (not cancelled, released or waiting for approval), on resources the caller may use (ADR-0022), as on the dashboard. `date` omitted → today in `timeZone`; `timeZone` works as on the dashboard (omitted → UTC, unknown → 400). A date that isn't one, or outside the years 2000-2100 → 400. |
+| GET | `/api/whos-in/teammates` | any authenticated user | `GetTeammatesQuery` | the others in the caller's team (ADR-0066), whose bookings the floor plan colours as the team's: its Manager and its Employees who can sign in, without the caller - the team `inMyTeam` marks. Empty for an Admin, an Employee outside any team, or a Manager with nobody in it. |
 
 ```json
 {
@@ -1040,6 +1041,12 @@ and everyone who accepted an invitation to one, with each place and time.
 ```
 
 Invitees who haven't answered, or can't come, aren't listed; nor is anyone whose account is gone.
+
+`GET /api/whos-in/teammates`:
+
+```json
+{ "userIds": ["…", "…"] }   // in order; the floor plan matches them to its bookings' userId
+```
 
 ## Reports
 
