@@ -54,6 +54,31 @@ public sealed class WhosInTests(PostgresApiFixture fixture)
         (await fixture.CreateClient().GetAsync("/api/whos-in")).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
     }
 
+    // The floor plan's colours for the team (ADR-0066): the others in the caller's team, by id.
+    // Other tests add people to Zeynep's team, so only who must and mustn't be there is checked.
+    [Fact]
+    public async Task Teammates_are_the_others_in_the_callers_team_and_nobody_for_an_admin()
+    {
+        var zeynep = await ClientAsync("manager@smartdesk.local");
+        var ayse = await ClientAsync("employee1@smartdesk.local");
+        var mehmet = await ClientAsync("employee2@smartdesk.local");
+        var admin = await ClientAsync("admin@smartdesk.local");
+        var zeynepId = await IdOfAsync(zeynep);
+        var ayseId = await IdOfAsync(ayse);
+        var mehmetId = await IdOfAsync(mehmet);
+
+        var aysesTeam = await ayse.GetFromJsonAsync<TeammatesBody>("/api/whos-in/teammates");
+        var zeynepsTeam = await zeynep.GetFromJsonAsync<TeammatesBody>("/api/whos-in/teammates");
+
+        aysesTeam!.UserIds.Should().Contain([zeynepId, mehmetId]).And.NotContain(ayseId);
+        zeynepsTeam!.UserIds.Should().Contain([ayseId, mehmetId]).And.NotContain(zeynepId);
+        (await admin.GetFromJsonAsync<TeammatesBody>("/api/whos-in/teammates"))!.UserIds.Should().BeEmpty();
+        (await fixture.CreateClient().GetAsync("/api/whos-in/teammates")).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+    }
+
+    private static async Task<Guid> IdOfAsync(HttpClient client) =>
+        (await client.GetFromJsonAsync<MeBody>("/api/auth/me"))!.Id;
+
     private static async Task<ResourceRow> AddRoomAsync(HttpClient admin)
     {
         var response = await admin.PostAsJsonAsync("/api/resources", new
@@ -79,6 +104,10 @@ public sealed class WhosInTests(PostgresApiFixture fixture)
     }
 
     private sealed record LoginBody(string AccessToken);
+
+    private sealed record MeBody(Guid Id);
+
+    private sealed record TeammatesBody(List<Guid> UserIds);
 
     private sealed record ResourceRow(Guid Id, string Name);
 

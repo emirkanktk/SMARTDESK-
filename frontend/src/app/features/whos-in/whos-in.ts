@@ -14,6 +14,7 @@ import {
   startOfDay,
   toDateParam,
 } from '../../shared/utils/date-time';
+import { initialsOf } from '../../shared/utils/initials';
 
 /** How soon after a booking changes the list is asked for again: changes come in bursts. */
 const RELOAD_AFTER_MS = 400;
@@ -26,7 +27,7 @@ interface VisitRow {
   endFormat: string;
   /** Under way now. */
   now: boolean;
-  /** The floor plan at its floor: at its time, or now while it's under way. */
+  /** The floor plan at its floor and place: at its time, or now while it's under way. */
   plan: Record<string, string>;
 }
 
@@ -208,17 +209,10 @@ export class WhosIn {
       startFormat: sameDay(start) ? 'HH:mm' : 'EEE d MMM, HH:mm',
       endFormat: endsToday ? 'HH:mm' : 'EEE d MMM, HH:mm',
       now: underWay,
+      // The plan points the place out when it opens (ADR-0066).
       plan: underWay
-        ? { floor: visit.location }
-        : { floor: visit.location, at: start.toISOString() },
+        ? { floor: visit.location, spot: visit.resourceId }
+        : { floor: visit.location, at: start.toISOString(), spot: visit.resourceId },
     };
   }
-}
-
-/** "AY" for "Ayşe Yılmaz": the first letters of the first and the last name, in capitals. */
-export function initialsOf(name: string, locale: string): string {
-  const words = name.trim().split(/\s+/).filter(Boolean);
-  const first = words[0]?.[0] ?? '?';
-  const last = words.length > 1 ? words[words.length - 1][0] : '';
-  return (first + last).toLocaleUpperCase(locale);
 }

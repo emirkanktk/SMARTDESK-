@@ -1,3 +1,11 @@
+/**
+ * The others in the user's team (ADR-0066), as `GET /api/whos-in/teammates` answers: whose
+ * bookings the floor plan colours as the team's. Empty outside a team.
+ */
+export interface Teammates {
+  userIds: string[];
+}
+
 /** Who's in the office on a day (ADR-0063), as `GET /api/whos-in` answers. */
 export interface WhosIn {
   /** The day, "2026-11-26". */

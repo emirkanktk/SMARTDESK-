@@ -1,6 +1,7 @@
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using SmartDesk.Application.Features.WhosIn.Queries.GetTeammates;
 using SmartDesk.Application.Features.WhosIn.Queries.GetWhosIn;
 
 namespace SmartDesk.API.Controllers;
@@ -17,4 +18,11 @@ public sealed class WhosInController(ISender sender) : ControllerBase
     [ProducesResponseType<HttpValidationProblemDetails>(StatusCodes.Status400BadRequest)]
     public Task<WhosInDto> Get([FromQuery] DateOnly? date, [FromQuery] string? timeZone, CancellationToken cancellationToken) =>
         sender.Send(new GetWhosInQuery(date, timeZone), cancellationToken);
+
+    // The ids of the others in the caller's team (ADR-0066): whose bookings the floor plan
+    // colours as the team's. Empty outside a team.
+    [HttpGet("teammates")]
+    [ProducesResponseType<TeammatesDto>(StatusCodes.Status200OK)]
+    public Task<TeammatesDto> GetTeammates(CancellationToken cancellationToken) =>
+        sender.Send(new GetTeammatesQuery(), cancellationToken);
 }

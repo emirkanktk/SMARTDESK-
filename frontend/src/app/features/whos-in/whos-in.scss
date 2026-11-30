@@ -124,9 +124,10 @@
   overflow-wrap: anywhere;
 }
 
+// The team's teal, as the floor plan shows the team's places (ADR-0066).
 .team {
-  background: var(--color-success-soft);
-  color: var(--color-success);
+  background: var(--color-team-soft);
+  color: var(--color-team);
 }
 
 .visits {

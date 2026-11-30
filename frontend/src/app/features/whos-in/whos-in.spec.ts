@@ -6,7 +6,7 @@ import { Reservation } from '../../core/models/reservation.model';
 import { OfficePerson, OfficeVisit, WhosIn as WhosInDay } from '../../core/models/whos-in.model';
 import { ReservationHubService } from '../../core/services/reservation-hub.service';
 import { WhosInService } from '../../core/services/whos-in.service';
-import { WhosIn, initialsOf } from './whos-in';
+import { WhosIn } from './whos-in';
 
 describe('WhosIn', () => {
   /** A time on 26 November 2026, on the browser's own clock, whatever its zone. */
@@ -159,6 +159,12 @@ describe('WhosIn', () => {
     expect(params(links[0]).has('at')).toBe(false);
     expect(params(links[1]).get('floor')).toBe('5th Floor');
     expect(params(links[1]).get('at')).toBe(at('14:00').toISOString());
+    // The plan points each place out (ADR-0066).
+    expect(links.map((link) => params(link).get('spot'))).toEqual([
+      'res-r-desk',
+      'res-r-room',
+      'res-r-desk2',
+    ]);
   });
 
   it('narrows the list to the team, and to a name', async () => {
@@ -261,14 +267,5 @@ describe('WhosIn', () => {
     await click(button('Try again'));
 
     expect(names()).toHaveLength(3);
-  });
-});
-
-describe('initialsOf', () => {
-  it('takes the first and last names, in the language capitals', () => {
-    expect(initialsOf('Ayşe Yılmaz', 'tr')).toBe('AY');
-    expect(initialsOf('ilker  can  demir', 'tr')).toBe('İD');
-    expect(initialsOf('Cher', 'en')).toBe('C');
-    expect(initialsOf('  ', 'en')).toBe('?');
   });
 });

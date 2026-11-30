@@ -38,6 +38,7 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
     title: $localize`:@@guide.floor.title:See a floor's plan`,
     steps: [
       $localize`:@@guide.floor.colours:Floor plan shows a floor with its resources where they are: green is free, red in use, grey out of use, changing as bookings are made.`,
+      $localize`:@@guide.floor.people:A place in use shows who's there in initials: yours in indigo, your team's in teal. They're all listed under the plan too; choose a place there to see it on the plan.`,
       $localize`:@@guide.floor.book:Choose one to book it from when it's free. Pick a time to see the floor as it is then.`,
       $localize`:@@guide.floor.arrange:Admins upload each floor's plan, and they and team managers put the resources in place with Arrange.`,
     ],

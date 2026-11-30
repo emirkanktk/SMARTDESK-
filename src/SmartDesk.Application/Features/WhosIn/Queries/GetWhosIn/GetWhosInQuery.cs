@@ -5,8 +5,8 @@ using Microsoft.EntityFrameworkCore;
 using SmartDesk.Application.Common.Exceptions;
 using SmartDesk.Application.Common.Extensions;
 using SmartDesk.Application.Common.Interfaces;
-using SmartDesk.Application.Common.Models;
 using SmartDesk.Application.Features.Resources.Common;
+using SmartDesk.Application.Features.WhosIn.Common;
 using SmartDesk.Application.Resources;
 using SmartDesk.Domain.Enums;
 
@@ -84,7 +84,7 @@ public sealed class GetWhosInQueryHandler(
         var names = await identityService.GetDisplayNamesAsync(
             visits.Select(v => v.PersonId).Concat(bookings.Select(b => b.OwnerId)).Distinct().ToList(),
             cancellationToken);
-        var team = await TeamOfCallerAsync(cancellationToken);
+        var team = await CallerTeam.OfAsync(currentUser, accounts, cancellationToken);
 
         // Names in the order of the request's language (ADR-0023), whose alphabet it is: in Turkish
         // "Işıl" comes before "İpek". Only this list's order: the code's own formatting and
@@ -118,19 +118,6 @@ public sealed class GetWhosInQueryHandler(
             .ToList();
 
         return new WhosInDto(date, zone.Id, currentUser.TeamId is not null, people);
-    }
-
-    // The caller's team (ADR-0020): its Manager and the Employees in it who can sign in. Nobody
-    // for an Admin, or an Employee outside any team.
-    private async Task<IReadOnlySet<Guid>> TeamOfCallerAsync(CancellationToken cancellationToken)
-    {
-        if (currentUser.TeamId is not { } team)
-        {
-            return new HashSet<Guid>();
-        }
-
-        var members = await accounts.ListAsync(new UserFilter(Status: AccountStatus.Active, ManagerId: team), cancellationToken);
-        return members.Select(m => m.Id).Append(team).ToHashSet();
     }
 
     private sealed record Booking(

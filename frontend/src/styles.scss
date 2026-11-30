@@ -34,6 +34,16 @@
   --heat-2: #847eed;
   --heat-3: #4f46e5;
   --heat-4: #36309c;
+  // Whose a booking is, on the floor plan's faces (.person-avatar, ADR-0066): the user's own in
+  // the primary indigo, their team's in teal, anyone else's in the page's grey. The two colours
+  // passed the dataviz validator as a pair in both themes, colour-blind separation included, and
+  // the initials on each keep 4.5:1. --color-team is the team's colour as text, as badges use it.
+  --person-me: #4f46e5;
+  --person-me-ink: #ffffff;
+  --person-team: #0d9488;
+  --person-team-ink: #0a0e1a;
+  --color-team: #0f766e;
+  --color-team-soft: #e7f6f4;
 
   // Primary buttons, the logo, avatars: text on it keeps 5.7:1 at every stop.
   --gradient-brand: linear-gradient(135deg, #4f46e5 0%, #7c3aed 55%, #a21caf 100%);
@@ -103,6 +113,13 @@
   --heat-2: #585fa0;
   --heat-3: #7980d9;
   --heat-4: #aeb3fa;
+  // Stepped for the dark surface, inside the validator's dark band.
+  --person-me: #7880f0;
+  --person-me-ink: #0a0e1a;
+  --person-team: #12a594;
+  --person-team-ink: #0a0e1a;
+  --color-team: #2dd4bf;
+  --color-team-soft: #10302d;
 
   --gradient-brand: linear-gradient(135deg, #818cf8 0%, #a78bfa 55%, #e879f9 100%);
   --gradient-deep: linear-gradient(135deg, #2e2a78 0%, #45198a 55%, #661a6b 100%);
@@ -503,6 +520,18 @@ code {
   }
 }
 
+// A ring that spreads out from something and fades: "here it is", as the floor plan points a
+// place out (ADR-0066). Run it a few times; with reduced motion, show an outline instead.
+@keyframes point-out {
+  from {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-primary) 60%, transparent);
+  }
+
+  to {
+    box-shadow: 0 0 0 0.9rem transparent;
+  }
+}
+
 // Tables
 
 .table-wrap {
@@ -582,6 +611,56 @@ code {
   font-weight: 800;
   line-height: 1.35rem;
   text-align: center;
+}
+
+// Someone's initials in a circle (ADR-0066): grey for anyone, in the user's own colour with
+// .me, their team's with .team. A ring of the surface keeps faces that overlap apart. Only a
+// picture: what's around it says whose it is in words.
+.person-avatar {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 1.25rem;
+  height: 1.25rem;
+  border-radius: 50%;
+  background: var(--color-border);
+  box-shadow: 0 0 0 2px var(--color-surface);
+  color: var(--color-text-muted);
+  font-size: 0.625rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  line-height: 1;
+
+  &.me {
+    background: var(--person-me);
+    color: var(--person-me-ink);
+  }
+
+  &.team {
+    background: var(--person-team);
+    color: var(--person-team-ink);
+  }
+
+  // Smaller and without letters: a legend's key, the grey one outlined so it shows on a surface.
+  &.mini {
+    width: 0.9rem;
+    height: 0.9rem;
+    box-shadow: none;
+
+    &:not(.me, .team) {
+      box-shadow: inset 0 0 0 1px var(--color-border-strong);
+    }
+  }
+}
+
+// Faces side by side, just touching, their rings between them: everyone at one place. Any
+// closer and a face hides the last letter of the one before.
+.person-faces {
+  display: inline-flex;
+
+  .person-avatar + .person-avatar {
+    margin-left: -0.125rem;
+  }
 }
 
 // The steps of how much something was used: the report's heat map of the office day (ADR-0044)

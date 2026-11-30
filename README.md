@@ -79,7 +79,10 @@ Docs: [Architecture](docs/ARCHITECTURE.md) Â· [Data model](docs/DATA_MODEL.md) Â
   them or with the arrow keys; a manager places their team's own
   ([ADR-0041](docs/DECISIONS.md)). An Admin switches it to **Usage**: each place coloured by how
   much of the office's hours it was booked over the last 7, 30 or 90 days, so the desks that
-  stand empty show at a glance ([ADR-0059](docs/DECISIONS.md)).
+  stand empty show at a glance ([ADR-0059](docs/DECISIONS.md)). A place in use shows who's
+  there in initials, yours in indigo and your team's in teal, and **Who's here**, under the
+  plan, lists everyone on the floor and points out where each one is
+  ([ADR-0066](docs/DECISIONS.md)).
 - **Who's in** - everyone in the office on a day, today or any other: what each person booked
   and the meetings they said they'd come to, with where and when. **My team** narrows it to your
   team, to pick a day you're in together, a name finds someone, and a place opens the floor
@@ -472,7 +475,7 @@ Full shapes, rules and error codes: [`docs/API_CONTRACTS.md`](docs/API_CONTRACTS
 | Meetings | `GET /api/reservations/invitees`, `GET /api/reservations/invited`, `POST /api/reservations/{id}/response` (ADR-0032) |
 | Inbox | `GET /api/inbox`, `GET /api/inbox/unread-count`, `POST /api/inbox/{id}/read`, `POST /api/inbox/read-all` |
 | Dashboard | `GET /api/dashboard?timeZone=Europe/Istanbul` |
-| Who's in | `GET /api/whos-in?date=&timeZone=` (ADR-0063) |
+| Who's in | `GET /api/whos-in?date=&timeZone=` (ADR-0063); `GET /api/whos-in/teammates`, for the floor plan (ADR-0066) |
 | Reports | `GET /api/reports/usage?from=&to=&timeZone=` (Admin) |
 | History | `GET /api/audit?area=&resourceId=&userId=&from=&to=&before=` (Admin) (ADR-0052) |
 | Assistant | `GET /api/assistant`, `POST /api/assistant/messages` (optional, ADR-0029) |

@@ -159,6 +159,21 @@
         <span class="dot unavailable" aria-hidden="true"></span
         ><span i18n="@@floorPlan.legendUnavailable">Not available</span>
       </li>
+      <!-- Who's there, in initials (ADR-0066). -->
+      <li class="legend-people">
+        <span class="person-avatar me mini" aria-hidden="true"></span
+        ><span i18n="@@floorPlan.legendYou">You</span>
+      </li>
+      @if (hasTeam()) {
+        <li>
+          <span class="person-avatar team mini" aria-hidden="true"></span
+          ><span i18n="@@floorPlan.legendTeam">Your team</span>
+        </li>
+      }
+      <li>
+        <span class="person-avatar mini" aria-hidden="true"></span
+        ><span i18n="@@floorPlan.legendOthers">Others</span>
+      </li>
     </ul>
   }
 
@@ -293,6 +308,10 @@
             class="spot"
             [class.free]="spot.state.kind === 'free'"
             [class.busy]="spot.state.kind === 'busy'"
+            [class.with-people]="spot.faces.length > 0"
+            [class.mine]="spot.people[0]?.relation === 'me'"
+            [class.found]="found() === spot.resource.id"
+            [attr.data-resource]="spot.resource.id"
             [style.left.%]="percent(position.x)"
             [style.top.%]="percent(position.y)"
             routerLink="/reservations/new"
@@ -300,7 +319,10 @@
             [attr.aria-label]="spot.label"
             [title]="spot.label"
           >
-            <span class="dot" aria-hidden="true"></span>
+            <ng-container
+              [ngTemplateOutlet]="marker"
+              [ngTemplateOutletContext]="{ $implicit: spot }"
+            />
             <span class="name">{{ spot.resource.name }}</span>
           </a>
         } @else {
@@ -309,19 +331,48 @@
             [class.free]="spot.state.kind === 'free'"
             [class.busy]="spot.state.kind === 'busy'"
             [class.unavailable]="spot.state.kind === 'unavailable'"
+            [class.with-people]="spot.faces.length > 0"
+            [class.mine]="spot.people[0]?.relation === 'me'"
+            [class.found]="found() === spot.resource.id"
+            [attr.data-resource]="spot.resource.id"
             role="img"
+            tabindex="-1"
             [style.left.%]="percent(position.x)"
             [style.top.%]="percent(position.y)"
             [attr.aria-label]="spot.label"
             [title]="spot.label"
           >
-            <span class="dot" aria-hidden="true"></span>
+            <ng-container
+              [ngTemplateOutlet]="marker"
+              [ngTemplateOutletContext]="{ $implicit: spot }"
+            />
             <span class="name" aria-hidden="true">{{ spot.resource.name }}</span>
           </span>
         }
       }
     </div>
   </div>
+
+  <!-- A place's dot, or the faces of who's there (ADR-0066): pictures, its label says who. -->
+  <ng-template #marker let-spot>
+    @if (spot.faces.length > 0) {
+      <span class="person-faces" aria-hidden="true">
+        @for (person of spot.faces; track person.userId) {
+          <span
+            class="person-avatar"
+            [class.me]="person.relation === 'me'"
+            [class.team]="person.relation === 'team'"
+            >{{ person.initials }}</span
+          >
+        }
+        @if (spot.more > 0) {
+          <span class="person-avatar more">+{{ spot.more }}</span>
+        }
+      </span>
+    } @else {
+      <span class="dot" aria-hidden="true"></span>
+    }
+  </ng-template>
 
   @if (!planUrl()) {
     <p class="text-muted no-plan-note">
@@ -336,6 +387,10 @@
         >
       }
     </p>
+  }
+
+  @if (!usageView() && !arranging() && present().length > 0) {
+    <app-floor-people [people]="present()" (show)="showOnPlan($event)" />
   }
 
   @if (!arranging() && unplaced().length > 0) {
