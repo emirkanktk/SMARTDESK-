@@ -2386,3 +2386,43 @@ new tables.
   - An Admin is in no team: they see their own places and everyone else's, never **Your team**.
   - Someone who changes team shows in their new colour at the next visit to the page, not live.
   - Two faces per place: a meeting with more shows "+N", and its label and the list name everyone.
+
+## ADR-0067: How full the office is, day by day, on the dashboard
+
+**Decision:**
+- The dashboard gets **Weekly occupancy** under its tiles: a column for each of the office's
+  workdays this week (ADR-0046), and for any other day someone's in, as tall as the number of
+  people in that day - counted as Who's in counts them (ADR-0063): the owners of confirmed
+  bookings and whoever accepted an invitation to one, on what the user may use. The user's team
+  (ADR-0020), the user included, sits at the foot of each column in its teal (ADR-0066), everyone
+  else above it in grey, and a dot marks each day the user is in. Each column carries its number;
+  today stands on a band of its own, and the days gone by are dimmed.
+- **This week** or **Next week**, and **Table** for the same days in rows. A column, or a row,
+  opens Who's in at its day. A booking made, moved or cancelled anywhere shows within a moment:
+  the week is asked for again 400 ms after the last change.
+- A new `GET /api/whos-in/week?date=&timeZone=` counts Monday to Sunday of the week `date`
+  falls in, local days in the zone: for each, `people`, `fromMyTeam`, `meIn` and whether it's a
+  workday. The rule for which bookings bring people in is now one piece of code
+  (`OfficeBookings`), shared with Who's in.
+- Drawn by the dataviz method: columns at most 24px wide, a 4px rounded end and square at the
+  baseline, a 2px gap of the card between a column's parts, the number on each cap and no axis;
+  a legend whenever there are two parts or the user's dot; a tooltip with the number first. The
+  grey, `--person-others`, was checked against the team's teal with the validator in both
+  themes, colour-blind separation included; its low contrast on white is why every column is
+  numbered, and why the table is there.
+
+**Why:**
+- Who's in answers "who's in that day"; the week answers the question before it: which day to
+  come in, and which day the team is in. On the dashboard, everyone sees it without asking.
+- Counted on the server: the dashboard gets seven numbers, not a week of bookings, which in a big
+  office run to thousands.
+- Columns, one a day: how much, over a few days in order, is what columns are for; the team is
+  the one part that matters to the reader, so it's emphasis, one colour against grey, not a set
+  of categories.
+- **Rejected:** a share of the desks taken - people and desks are different counts, and
+  "14 people" reads at once; a line - five days aren't a trend.
+- **Trade-offs:**
+  - An Admin is in no team: their columns are all grey, their own days dotted.
+  - A day off the office's workdays shows only when someone's in.
+  - The week is counted again after every change anywhere, 400 ms after the last: cheap for one
+    office, and a cache if it ever isn't.

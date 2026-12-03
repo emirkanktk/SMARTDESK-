@@ -1014,6 +1014,7 @@ and everyone who accepted an invitation to one, with each place and time.
 |---|---|---|---|---|
 | GET | `/api/whos-in?date=2026-11-27&timeZone=Europe/Istanbul` | any authenticated user | `GetWhosInQuery` | the bookings overlapping that local day: Confirmed only (not cancelled, released or waiting for approval), on resources the caller may use (ADR-0022), as on the dashboard. `date` omitted → today in `timeZone`; `timeZone` works as on the dashboard (omitted → UTC, unknown → 400). A date that isn't one, or outside the years 2000-2100 → 400. |
 | GET | `/api/whos-in/teammates` | any authenticated user | `GetTeammatesQuery` | the others in the caller's team (ADR-0066), whose bookings the floor plan colours as the team's: its Manager and its Employees who can sign in, without the caller - the team `inMyTeam` marks. Empty for an Admin, an Employee outside any team, or a Manager with nobody in it. |
+| GET | `/api/whos-in/week?date=2026-12-03&timeZone=Europe/Istanbul` | any authenticated user | `GetOfficeWeekQuery` | how many people are in each day, Monday to Sunday, of the week `date` falls in (ADR-0067), counted as above: the dashboard's chart. `date` omitted → this week in `timeZone`; zone and date as above (unknown zone, or a date outside 2000-2100 → 400). |
 
 ```json
 {
@@ -1047,6 +1048,21 @@ Invitees who haven't answered, or can't come, aren't listed; nor is anyone whose
 ```json
 { "userIds": ["…", "…"] }   // in order; the floor plan matches them to its bookings' userId
 ```
+
+`GET /api/whos-in/week`:
+
+```json
+{
+  "weekStart": "2026-11-30",        // its Monday
+  "timeZone": "Europe/Istanbul",
+  "hasTeam": true,
+  "days": [                          // Monday to Sunday
+    { "date": "2026-11-30", "workday": true, "people": 14, "fromMyTeam": 5, "meIn": true }
+  ]
+}
+```
+
+`fromMyTeam` counts the caller too, when they're in; it's 0 for someone in no team.
 
 ## Reports
 

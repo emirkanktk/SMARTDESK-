@@ -16,6 +16,7 @@ import { FavoriteToggle } from '../../shared/components/favorite-toggle/favorite
 import { Icon, IconName } from '../../shared/components/icon/icon';
 import { roomNowFor } from '../../shared/utils/room-now';
 import { DashboardAnnouncements } from './dashboard-announcements';
+import { DashboardWeek } from './dashboard-week';
 
 const TIME = 'HH:mm';
 const DAY_AND_TIME = 'EEE d MMM, HH:mm';
@@ -57,7 +58,15 @@ interface Tile {
  * reservation event and once a minute, as bookings start and end.
  */
 @Component({
-  imports: [RouterLink, DatePipe, NgTemplateOutlet, Icon, FavoriteToggle, DashboardAnnouncements],
+  imports: [
+    RouterLink,
+    DatePipe,
+    NgTemplateOutlet,
+    Icon,
+    FavoriteToggle,
+    DashboardAnnouncements,
+    DashboardWeek,
+  ],
   selector: 'app-dashboard',
   styleUrl: './dashboard.scss',
   templateUrl: './dashboard.html',

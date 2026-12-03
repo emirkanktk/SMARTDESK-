@@ -3,7 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { SKIP_ERROR_NOTIFICATION } from '../interceptors/http-context.tokens';
-import { Teammates, WhosIn } from '../models/whos-in.model';
+import { OfficeWeek, Teammates, WhosIn } from '../models/whos-in.model';
 import { browserTimeZone } from './dashboard.service';
 
 /**
@@ -18,6 +18,18 @@ export class WhosInService {
   /** `date`: "2026-11-26". */
   get(date: string): Observable<WhosIn> {
     return this.http.get<WhosIn>(this.baseUrl, {
+      params: { date, timeZone: browserTimeZone() },
+      context: new HttpContext().set(SKIP_ERROR_NOTIFICATION, true),
+    });
+  }
+
+  /**
+   * How many people are in each day of the week `date` ("2026-12-03") falls in, Monday first
+   * (ADR-0067), the days as the browser's clock has them. The chart says itself when it can't
+   * load.
+   */
+  week(date: string): Observable<OfficeWeek> {
+    return this.http.get<OfficeWeek>(`${this.baseUrl}/week`, {
       params: { date, timeZone: browserTimeZone() },
       context: new HttpContext().set(SKIP_ERROR_NOTIFICATION, true),
     });

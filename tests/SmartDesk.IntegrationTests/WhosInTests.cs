@@ -76,6 +76,38 @@ public sealed class WhosInTests(PostgresApiFixture fixture)
         (await fixture.CreateClient().GetAsync("/api/whos-in/teammates")).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
     }
 
+    // The dashboard's week (ADR-0067): a booking counts on its day, for its owner and their team.
+    // Other tests book the same days, so only what this booking must have done is checked.
+    [Fact]
+    public async Task A_booking_counts_on_its_day_of_the_week_for_its_owner_and_their_team()
+    {
+        var admin = await ClientAsync("admin@smartdesk.local");
+        var mehmet = await ClientAsync("employee2@smartdesk.local");
+        var ayse = await ClientAsync("employee1@smartdesk.local");
+        var room = await AddRoomAsync(admin);
+        var day = DateOnly.FromDateTime(DateTime.UtcNow.AddDays(3));
+        var start = day.ToDateTime(new TimeOnly(10, 0), DateTimeKind.Utc);
+        var booked = await mehmet.PostAsJsonAsync("/api/reservations", new
+        {
+            resourceId = room.Id,
+            startDateTime = start,
+            endDateTime = start.AddHours(1),
+        });
+        booked.StatusCode.Should().Be(HttpStatusCode.Created);
+        var path = $"/api/whos-in/week?date={day:yyyy-MM-dd}&timeZone=Europe/Istanbul";
+
+        var his = await mehmet.GetFromJsonAsync<WeekBody>(path);
+        var hers = await ayse.GetFromJsonAsync<WeekBody>(path);
+
+        his!.WeekStart.DayOfWeek.Should().Be(DayOfWeek.Monday);
+        his.Days.Select(d => d.Date).Should().Equal(Enumerable.Range(0, 7).Select(i => his.WeekStart.AddDays(i)));
+        his.Days.Single(d => d.Date == day).Should().Match<DayBody>(d => d.MeIn && d.People >= 1 && d.FromMyTeam >= 1);
+        hers!.HasTeam.Should().BeTrue();
+        hers.Days.Single(d => d.Date == day).FromMyTeam.Should().BeGreaterThanOrEqualTo(1, "Mehmet is in Ayşe's team");
+        (await ayse.GetAsync("/api/whos-in/week?timeZone=Mars/Olympus_Mons")).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await fixture.CreateClient().GetAsync("/api/whos-in/week")).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+    }
+
     private static async Task<Guid> IdOfAsync(HttpClient client) =>
         (await client.GetFromJsonAsync<MeBody>("/api/auth/me"))!.Id;
 
@@ -108,6 +140,10 @@ public sealed class WhosInTests(PostgresApiFixture fixture)
     private sealed record MeBody(Guid Id);
 
     private sealed record TeammatesBody(List<Guid> UserIds);
+
+    private sealed record WeekBody(DateOnly WeekStart, string TimeZone, bool HasTeam, List<DayBody> Days);
+
+    private sealed record DayBody(DateOnly Date, bool Workday, int People, int FromMyTeam, bool MeIn);
 
     private sealed record ResourceRow(Guid Id, string Name);
 

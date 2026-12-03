@@ -5,7 +5,6 @@ using Microsoft.EntityFrameworkCore;
 using SmartDesk.Application.Common.Exceptions;
 using SmartDesk.Application.Common.Extensions;
 using SmartDesk.Application.Common.Interfaces;
-using SmartDesk.Application.Features.Resources.Common;
 using SmartDesk.Application.Features.WhosIn.Common;
 using SmartDesk.Application.Resources;
 using SmartDesk.Domain.Enums;
@@ -53,13 +52,8 @@ public sealed class GetWhosInQueryHandler(
         var dayStart = zone.LocalToUtc(date.ToDateTime(TimeOnly.MinValue));
         var dayEnd = zone.LocalToUtc(date.AddDays(1).ToDateTime(TimeOnly.MinValue));
 
-        // The bookings that bring people in that day: confirmed ones - not cancelled or released,
-        // nor still waiting for an Admin's approval (ADR-0049) - on what the caller may use
-        // (ADR-0022), as on the dashboard, which already names who booked each.
-        var bookings = await db.Reservations
-            .AsNoTracking()
-            .OnUsableResources(currentUser)
-            .Where(r => r.Status == ReservationStatus.Confirmed && r.StartDateTime < dayEnd && r.EndDateTime > dayStart)
+        // The bookings that bring people in that day (OfficeBookings).
+        var bookings = await OfficeBookings.Overlapping(db, currentUser, dayStart, dayEnd)
             .Select(r => new Booking(
                 r.Id,
                 r.UserId,
