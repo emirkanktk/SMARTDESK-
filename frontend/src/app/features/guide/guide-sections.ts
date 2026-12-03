@@ -53,6 +53,7 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
       $localize`:@@guide.whosIn.list:Who's in lists everyone in the office on a day, with where and when: what they booked, and the meetings they said they'd come to.`,
       $localize`:@@guide.whosIn.team:Choose My team to see just your team, and pick a day you're in together. Or look someone up by name.`,
       $localize`:@@guide.whosIn.plan:Choose a place to see it on the floor plan.`,
+      $localize`:@@guide.whosIn.week:On the dashboard, Weekly occupancy shows how many people are in each day of this week or the next, your team in teal. Choose a day to see who.`,
     ],
     link: { path: '/whos-in', label: $localize`:@@guide.whosIn.link:Open Who's in` },
   },

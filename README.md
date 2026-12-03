@@ -63,7 +63,9 @@ Docs: [Architecture](docs/ARCHITECTURE.md) Â· [Data model](docs/DATA_MODEL.md) Â
   ([ADR-0043](docs/DECISIONS.md)).
 - **Calendar and dashboard** - reservations in a date range (who booked what), and a daily
   overview: today's reservations, what's in use right now, and your upcoming bookings, with
-  "today" computed in the user's time zone.
+  "today" computed in the user's time zone. Its **Weekly occupancy** shows how many people are
+  in each day of this week or the next, your team in teal and your own days dotted; a day opens
+  Who's in at it ([ADR-0067](docs/DECISIONS.md)).
 - **Favourite resources** - a star on **Resources** keeps what you book often with your
   account, the same on every device: the dashboard lists your favourites with whether each is
   free and a **Book** button, and the booking form has them first
@@ -475,7 +477,7 @@ Full shapes, rules and error codes: [`docs/API_CONTRACTS.md`](docs/API_CONTRACTS
 | Meetings | `GET /api/reservations/invitees`, `GET /api/reservations/invited`, `POST /api/reservations/{id}/response` (ADR-0032) |
 | Inbox | `GET /api/inbox`, `GET /api/inbox/unread-count`, `POST /api/inbox/{id}/read`, `POST /api/inbox/read-all` |
 | Dashboard | `GET /api/dashboard?timeZone=Europe/Istanbul` |
-| Who's in | `GET /api/whos-in?date=&timeZone=` (ADR-0063); `GET /api/whos-in/teammates`, for the floor plan (ADR-0066) |
+| Who's in | `GET /api/whos-in?date=&timeZone=` (ADR-0063); `GET /api/whos-in/teammates`, for the floor plan (ADR-0066); `GET /api/whos-in/week?date=&timeZone=`, the dashboard's week (ADR-0067) |
 | Reports | `GET /api/reports/usage?from=&to=&timeZone=` (Admin) |
 | History | `GET /api/audit?area=&resourceId=&userId=&from=&to=&before=` (Admin) (ADR-0052) |
 | Assistant | `GET /api/assistant`, `POST /api/assistant/messages` (optional, ADR-0029) |

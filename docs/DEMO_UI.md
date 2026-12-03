@@ -605,6 +605,21 @@ plan by the lift.
   team comes from one call and the names from the bookings the plan loads anyway, so it stays
   live; and never the colour alone (ADR-0066).
 
+### 37. Which day the office is full
+
+- As Ayşe: **Dashboard**, **Weekly occupancy**. A column for each workday of this week, as
+  many people as are in that day: Zeynep's team - hers - at its foot in teal, everyone else
+  in grey above it, and a dot under the days Ayşe is in. Today has a band of its own; the
+  days gone are dimmed.
+- Hover a column: "18 people, 7 from your team, you're in". **Next week** shows the next one;
+  **Table** says the same in rows.
+- Choose a day: Who's in opens at it.
+- In another window, book a desk for tomorrow as Mehmet: within a moment tomorrow's column
+  grows by one, in teal.
+- Point out: seven numbers from the server, not a week of bookings; counted as Who's in
+  counts; drawn by the dataviz method - thin columns, numbers on their caps, a table to read
+  instead (ADR-0067).
+
 ## Talking points
 
 - **Structure:** standalone components and signals, one folder per screen, typed API clients in

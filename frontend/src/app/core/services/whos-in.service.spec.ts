@@ -31,6 +31,17 @@ describe('WhosInService', () => {
     req.flush({ date: '2026-11-27', timeZone: browserTimeZone(), hasTeam: false, people: [] });
   });
 
+  it("asks for a week as the browser's clock has it, and leaves failures to the chart (ADR-0067)", () => {
+    service.week('2026-12-03').subscribe();
+
+    const req = http.expectOne((r) => r.url === `${environment.apiUrl}/whos-in/week`);
+    expect(req.request.method).toBe('GET');
+    expect(req.request.params.get('date')).toBe('2026-12-03');
+    expect(req.request.params.get('timeZone')).toBe(browserTimeZone());
+    expect(req.request.context.get(SKIP_ERROR_NOTIFICATION)).toBe(true);
+    req.flush({ weekStart: '2026-11-30', timeZone: browserTimeZone(), hasTeam: false, days: [] });
+  });
+
   it("asks for the user's teammates, and leaves failures to the floor plan (ADR-0066)", () => {
     let userIds: string[] | undefined;
     service.teammates().subscribe((teammates) => (userIds = teammates.userIds));

@@ -42,6 +42,10 @@
   --person-me-ink: #ffffff;
   --person-team: #0d9488;
   --person-team-ink: #0a0e1a;
+  // Everyone else as the dashboard's week draws them (ADR-0067): a grey the team's teal stands
+  // out from, checked against it with the validator; under 3:1 on white, so every column carries
+  // its number.
+  --person-others: #a3acbf;
   --color-team: #0f766e;
   --color-team-soft: #e7f6f4;
 
@@ -118,6 +122,7 @@
   --person-me-ink: #0a0e1a;
   --person-team: #12a594;
   --person-team-ink: #0a0e1a;
+  --person-others: #5b6884;
   --color-team: #2dd4bf;
   --color-team-soft: #10302d;
 

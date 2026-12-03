@@ -434,6 +434,11 @@ picker drops seconds and any difference would count as a change.
   anyway - told apart by the user's id and their team's (`GET /api/whos-in/teammates`, once a
   visit). The faces are the global `.person-avatar` (`.me`, `.team`), the list under the plan
   `<app-floor-people>`; choosing a place there, or `?spot=` from Who's in, points it out.
+- **The office's week (ADR-0067).** `<app-dashboard-week>` asks `GET /api/whos-in/week` for the
+  week shown, and again 400 ms after a booking changes anywhere or after a reconnect, keeping
+  the last week dimmed until the answer comes. Its columns are plain HTML and CSS, each a link
+  to Who's in, with a table of the same; on the server, `OfficeBookings` is the one rule for
+  which bookings bring people in, shared with Who's in.
 - **The page without an account (ADR-0050).** While nobody is signed in, `visitorGuard` (a
   `canMatch`) gives `/check-in/:resourceId` a page of its own outside the shell, `DoorVisit`. It
   asks `GET /api/door/{id}/visit` with the code in a header through `DoorVisitService`, draws

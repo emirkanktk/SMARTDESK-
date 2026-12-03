@@ -1,0 +1,179 @@
+<section class="card week" aria-labelledby="week-heading">
+  <div class="head">
+    <h2 id="week-heading">
+      <app-icon name="chart" />
+      <span i18n="@@week.title">Weekly occupancy</span>
+    </h2>
+    <div class="actions">
+      <div class="switch" role="group" aria-label="Which week" i18n-aria-label="@@week.which">
+        <button
+          type="button"
+          [class.active]="offset() === 0"
+          [attr.aria-pressed]="offset() === 0"
+          (click)="show(0)"
+          i18n="@@week.this"
+        >
+          This week
+        </button>
+        <button
+          type="button"
+          [class.active]="offset() === 1"
+          [attr.aria-pressed]="offset() === 1"
+          (click)="show(1)"
+          i18n="@@week.next"
+        >
+          Next week
+        </button>
+      </div>
+      <button
+        type="button"
+        class="btn btn-secondary btn-sm"
+        [attr.aria-pressed]="asTable()"
+        (click)="asTable.set(!asTable())"
+        i18n="@@week.asTable"
+      >
+        Table
+      </button>
+    </div>
+  </div>
+  <p class="note text-muted" i18n="@@week.note">
+    How many people are in the office each day. Choose a day to see who.
+  </p>
+
+  @if (!week()) {
+    @if (loadFailed()) {
+      <div class="alert-error load-error" role="alert">
+        <span i18n="@@week.loadFailed">The week could not be loaded.</span>
+        <button
+          type="button"
+          class="btn btn-secondary btn-sm"
+          (click)="retry()"
+          i18n="@@common.tryAgain"
+        >
+          Try again
+        </button>
+      </div>
+    } @else {
+      <p class="text-muted" role="status" i18n="@@week.loading">Counting the week…</p>
+    }
+  } @else if (empty()) {
+    <div class="empty-note">
+      <span class="empty-icon"><app-icon name="chart" /></span>
+      <p class="text-muted">
+        @if (offset() === 0) {
+          <ng-container i18n="@@week.emptyThis"
+            >Nobody has booked anything this week yet.</ng-container
+          >
+        } @else {
+          <ng-container i18n="@@week.emptyNext"
+            >Nobody has booked anything next week yet.</ng-container
+          >
+        }
+      </p>
+    </div>
+  } @else {
+    @if (asTable()) {
+      <div class="table-wrap">
+        <table class="table">
+          <thead>
+            <tr>
+              <th scope="col" i18n="@@week.colDay">Day</th>
+              <th scope="col" i18n="@@week.colPeople">People</th>
+              @if (hasTeam()) {
+                <th scope="col" i18n="@@week.colTeam">From your team</th>
+              }
+              <th scope="col" i18n="@@week.colYou">You</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (column of columns(); track column.date) {
+              <tr [class.today]="column.today">
+                <th scope="row">
+                  <a routerLink="/whos-in" [queryParams]="{ date: column.date }">{{
+                    column.when
+                  }}</a>
+                </th>
+                <td>{{ column.people }}</td>
+                @if (hasTeam()) {
+                  <td>{{ column.team }}</td>
+                }
+                <td>
+                  @if (column.meIn) {
+                    <ng-container i18n="@@week.youAreIn">In</ng-container>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    } @else {
+      <!-- Rects for the columns' parts, a dot for the user, as the chart draws them. -->
+      @if (hasTeam() || meIn()) {
+        <ul class="legend" aria-label="What the colours mean" i18n-aria-label="@@week.legend">
+          @if (hasTeam()) {
+            <li>
+              <span class="key team" aria-hidden="true"></span
+              ><span i18n="@@week.keyTeam">Your team</span>
+            </li>
+            <li>
+              <span class="key rest" aria-hidden="true"></span
+              ><span i18n="@@week.keyRest">Others</span>
+            </li>
+          }
+          @if (meIn()) {
+            <li>
+              <span class="key me" aria-hidden="true"></span
+              ><span i18n="@@week.keyMe">You're in</span>
+            </li>
+          }
+        </ul>
+      }
+      <ol class="chart" [class.refreshing]="refreshing()">
+        @for (column of columns(); track column.date) {
+          <li>
+            <a
+              class="day"
+              [class.today]="column.today"
+              [class.past]="column.past"
+              routerLink="/whos-in"
+              [queryParams]="{ date: column.date }"
+              [attr.aria-label]="column.label"
+              [attr.aria-current]="column.today ? 'date' : null"
+            >
+              <span class="plot" aria-hidden="true">
+                <span class="value">{{ column.people }}</span>
+                <span class="bar" [style.--h]="column.height">
+                  @if (column.team > 0) {
+                    <span class="segment team" [style.flex-grow]="column.team"></span>
+                  }
+                  @if (column.rest > 0) {
+                    <span class="segment rest" [style.flex-grow]="column.rest"></span>
+                  }
+                </span>
+              </span>
+              <span class="axis" aria-hidden="true">
+                <span class="weekday">{{ column.weekday }}</span>
+                <span class="date">{{ column.dayOfMonth }}</span>
+              </span>
+              <span class="me" [class.in]="column.meIn" aria-hidden="true"></span>
+              <!-- The same as its label, its number first, on hover and focus. -->
+              <span class="tip" aria-hidden="true">
+                <strong>{{ column.peopleText }}</strong>
+                @if (column.teamText) {
+                  <span class="tip-row"><span class="line team"></span>{{ column.teamText }}</span>
+                }
+                @if (column.meIn) {
+                  <span class="tip-row"
+                    ><span class="line me"></span
+                    ><ng-container i18n="@@week.keyMe">You're in</ng-container></span
+                  >
+                }
+              </span>
+            </a>
+          </li>
+        }
+      </ol>
+    }
+  }
+</section>

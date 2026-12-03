@@ -9,6 +9,7 @@ import { AnnouncementService } from '../../core/services/announcement.service';
 import { AuthService } from '../../core/services/auth.service';
 import { DashboardService } from '../../core/services/dashboard.service';
 import { ReservationHubService } from '../../core/services/reservation-hub.service';
+import { WhosInService } from '../../core/services/whos-in.service';
 import { ResourceBlockService } from '../../core/services/resource-block.service';
 import { FakeFavorites, favoritesStub } from '../../../testing/favorites-stub';
 import { OWNER_ID, fakeReservation } from '../../../testing/reservation-fixtures';
@@ -93,6 +94,12 @@ describe('Dashboard', () => {
         },
         { provide: ResourceBlockService, useValue: { getBlocks } },
         { provide: AnnouncementService, useValue: { current: () => of([]) } },
+        {
+          provide: WhosInService,
+          useValue: {
+            week: () => of({ weekStart: '2026-11-30', timeZone: 'UTC', hasTeam: false, days: [] }),
+          },
+        },
         favoritesStub(favorites),
       ],
     }).compileComponents();

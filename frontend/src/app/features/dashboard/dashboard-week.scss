@@ -1,0 +1,305 @@
+// The office's week (ADR-0067), drawn as the dataviz method draws columns: at most 24px wide,
+// a 4px rounded end and square at the baseline, a 2px gap of the card between a column's parts,
+// its number on the cap and no axis to read it off. The team's teal against a grey for everyone
+// else (--person-team, --person-others: checked as a pair, both themes); the light grey's low
+// contrast is what the numbers, the labels and the table are for. Today on a band of its own.
+:host {
+  display: block;
+  margin-bottom: var(--space-4);
+}
+
+.week {
+  padding: var(--space-4) var(--space-5);
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
+
+  h2 {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin: 0;
+    font-size: 1.0625rem;
+
+    app-icon {
+      color: var(--color-primary);
+    }
+  }
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.switch {
+  display: inline-flex;
+  padding: 2px;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  background: var(--color-surface-2);
+
+  button {
+    padding: 0.25rem 0.75rem;
+    border: 0;
+    border-radius: 999px;
+    background: none;
+    color: var(--color-text-muted);
+    font: inherit;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .active {
+    background: var(--color-surface);
+    color: var(--color-text);
+    box-shadow: var(--shadow-xs);
+  }
+}
+
+.note {
+  margin: var(--space-1) 0 var(--space-3);
+  font-size: 0.875rem;
+}
+
+.load-error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+  margin: 0 0 var(--space-2);
+  padding: 0;
+  list-style: none;
+  color: var(--color-text-muted);
+  font-size: 0.8125rem;
+
+  li {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+}
+
+// The marks' own shapes as keys: a rect for a column's part, a dot for the user.
+.key {
+  width: 0.75rem;
+  height: 0.75rem;
+  border-radius: 2px;
+
+  &.me {
+    border-radius: 50%;
+  }
+}
+
+.team {
+  background: var(--person-team);
+}
+
+.rest {
+  background: var(--person-others);
+}
+
+.me.in,
+.key.me,
+.line.me {
+  background: var(--person-me);
+}
+
+.chart {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  transition: opacity 0.2s;
+
+  // Asking for another week: the last one stays, dimmed, until it comes.
+  &.refreshing {
+    opacity: 0.55;
+  }
+}
+
+.day {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+  padding-bottom: var(--space-1);
+  border-radius: var(--radius);
+  color: var(--color-text-muted);
+  font-size: 0.75rem;
+  text-decoration: none;
+
+  &.today {
+    background: var(--color-surface-2);
+    color: var(--color-text);
+    font-weight: 800;
+  }
+
+  &:focus-visible {
+    outline: 3px solid var(--color-primary);
+    outline-offset: 2px;
+  }
+
+  &:hover .bar,
+  &:focus-visible .bar {
+    filter: brightness(1.12);
+  }
+
+  &:hover .tip,
+  &:focus-visible .tip {
+    opacity: 1;
+    visibility: visible;
+  }
+}
+
+// Room for the tallest column and its number; the baseline runs on across the days.
+.plot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  align-self: stretch;
+  height: 9rem;
+  border-bottom: 1px solid var(--color-border-strong);
+}
+
+.value {
+  margin-bottom: 0.2rem;
+  color: var(--color-text);
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+
+.bar {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 2px;
+  width: min(1.5rem, 55%);
+  height: calc(var(--h) * 0.075rem);
+  transition: filter 0.15s;
+
+  .past & {
+    opacity: 0.5;
+  }
+}
+
+.segment {
+  flex: 1 1 0;
+  min-height: 2px;
+
+  &:last-child {
+    border-radius: 4px 4px 0 0;
+  }
+}
+
+.axis {
+  display: grid;
+  justify-items: center;
+  line-height: 1.25;
+}
+
+.weekday {
+  font-weight: 700;
+}
+
+// 10px, ringed with the card so it stands clear of whatever is under it.
+.me {
+  width: 0.625rem;
+  height: 0.625rem;
+  border-radius: 50%;
+
+  &.in {
+    box-shadow: 0 0 0 2px var(--color-surface);
+  }
+}
+
+.tip {
+  position: absolute;
+  z-index: 2;
+  top: 0;
+  left: 50%;
+  display: grid;
+  gap: 0.125rem;
+  padding: 0.4rem 0.6rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-sm);
+  color: var(--color-text-muted);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  transform: translate(-50%, calc(-100% - 0.25rem));
+  transition: opacity 0.12s;
+
+  strong {
+    color: var(--color-text);
+    font-size: 0.9375rem;
+  }
+
+  // The first and last days' stay inside the card.
+  li:first-child & {
+    left: 0;
+    transform: translateY(calc(-100% - 0.25rem));
+  }
+
+  li:last-child & {
+    right: 0;
+    left: auto;
+    transform: translateY(calc(-100% - 0.25rem));
+  }
+}
+
+.tip-row {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+// A short stroke of the colour, not a box: a tooltip's key.
+.line {
+  width: 0.75rem;
+  height: 2px;
+  border-radius: 1px;
+}
+
+// A row's day is its heading, but reads as the rows' text, not as the columns' headings.
+tbody th {
+  background: none;
+  color: inherit;
+  font-size: inherit;
+  font-weight: 600;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+tbody tr:last-child th {
+  border-bottom: 0;
+}
+
+tr.today {
+  th,
+  td {
+    font-weight: 800;
+  }
+}
