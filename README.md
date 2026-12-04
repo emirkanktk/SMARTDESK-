@@ -438,6 +438,15 @@ A device turns them on from **Profile**, under **Notifications**, in a productio
 the service worker (ADR-0054; see the frontend README); an iPhone, from the app added to its Home
 Screen. **Send a test** reaches every device the account has them on.
 
+### Optional: on a free cloud
+
+One container on Render's free plan, the database on Neon's, at an address of its own that
+works from anywhere ([docs/DEPLOY.md](docs/DEPLOY.md), ADR-0068). `deploy/Dockerfile` builds
+the app and the API into one image, the API serving the app itself; `render.yaml` gives Render
+the rest, and asks only for the database and your Admin account.
+
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/emirkanktk/SMARTDESK-)
+
 ### Behind a reverse proxy
 
 In production the API sits behind a reverse proxy that terminates HTTPS (nginx, a load

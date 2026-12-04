@@ -3,6 +3,7 @@ using System.Text;
 using Bogus;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using SmartDesk.Application.Features.BookingRules.Common;
 using SmartDesk.Domain.Constants;
@@ -19,14 +20,16 @@ namespace SmartDesk.Infrastructure.Persistence.Seed.DemoData;
 // calendars have something to show from the first minute.
 //
 // Random with Bogus, from a fixed seed: every run on a fresh database gives the same office,
-// relative to today (ADR-0047). It runs on `--demo-data` (Program.cs), in Development only,
-// after the usual seed, and only into a database with no bookings yet: it writes straight to
-// the database, past the API's checks, so it keeps to the rules itself (DemoBookings).
-// Everything goes in one transaction, or nothing does.
+// relative to today (ADR-0047). It runs on `--demo-data` (Program.cs), in Development only, or
+// at startup anywhere with DemoData:SeedOnStartup (ADR-0068), where its people get passwords
+// nobody knows; after the usual seed, and only into a database with no bookings yet: it writes
+// straight to the database, past the API's checks, so it keeps to the rules itself
+// (DemoBookings). Everything goes in one transaction, or nothing does.
 public sealed class DemoDataSeeder(
     SmartDeskDbContext db,
     UserManager<ApplicationUser> users,
     TimeProvider timeProvider,
+    IHostEnvironment environment,
     ILogger<DemoDataSeeder> logger)
 {
     public const int Seed = 20261014;
@@ -124,7 +127,8 @@ public sealed class DemoDataSeeder(
 
         async Task<ApplicationUser> SeededAsync(string email) =>
             await users.FindByEmailAsync(email)
-            ?? throw new InvalidOperationException($"{email} isn't there: demo data goes on the Development seed, so run in Development.");
+            ?? throw new InvalidOperationException(
+                $"{email} isn't there: demo data goes on the demo users' seed - Development's, or DemoData:SeedOnStartup's.");
     }
 
     private async Task<ApplicationUser> NewPersonAsync(
@@ -150,7 +154,7 @@ public sealed class DemoDataSeeder(
             Language = "tr",
             CreatedAt = now.AddDays(-faker.Random.Int(60, 400)),
         };
-        Succeeded(await users.CreateAsync(user, IdentityDataSeeder.DemoPassword), $"create {email}");
+        Succeeded(await users.CreateAsync(user, IdentityDataSeeder.DemoPasswordIn(environment)), $"create {email}");
         Succeeded(await users.AddToRoleAsync(user, role), $"make {email} {role}");
         cancellationToken.ThrowIfCancellationRequested();
         return user;

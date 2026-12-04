@@ -37,6 +37,18 @@ public sealed class SmtpEmailTransport(IOptions<EmailOptions> options) : IEmailT
     }
 }
 
+// Used when email is turned off on purpose (Email:Enabled false, ADR-0068): a deployment with no
+// mail server, such as a free cloud demo. Nothing is sent, and nothing of the email is logged -
+// neither who it was for nor its link - only that one wasn't sent.
+public sealed class DisabledEmailTransport(ILogger<DisabledEmailTransport> logger) : IEmailTransport
+{
+    public Task SendAsync(EmailMessage message, CancellationToken cancellationToken)
+    {
+        logger.LogInformation("Email is off (Email:Enabled is false): an email was not sent.");
+        return Task.CompletedTask;
+    }
+}
+
 // Used when no SMTP server is configured: the whole email, link included, goes to the log so
 // a developer can still follow the flow.
 public sealed class LoggingEmailTransport(ILogger<LoggingEmailTransport> logger) : IEmailTransport

@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
@@ -16,8 +17,13 @@ using SmartDesk.Infrastructure.Persistence.Seed;
 namespace SmartDesk.Infrastructure.Persistence;
 
 public class SmartDeskDbContext(DbContextOptions<SmartDeskDbContext> options)
-    : IdentityDbContext<ApplicationUser, IdentityRole<Guid>, Guid>(options), IApplicationDbContext
+    : IdentityDbContext<ApplicationUser, IdentityRole<Guid>, Guid>(options), IApplicationDbContext, IDataProtectionKeyContext
 {
+    // The keys that protect what the app hands out to read back later - passkey challenges,
+    // password reset links - kept here, so a restart or another instance can still read them
+    // (ADR-0068).
+    public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
+
     public DbSet<ResourceType> ResourceTypes => Set<ResourceType>();
     public DbSet<Resource> Resources => Set<Resource>();
     public DbSet<ResourceFeature> ResourceFeatures => Set<ResourceFeature>();

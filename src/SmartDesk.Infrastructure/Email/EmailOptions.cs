@@ -4,10 +4,15 @@ namespace SmartDesk.Infrastructure.Email;
 
 // Where outgoing mail goes (ADR-0019). Without Smtp:Host, emails are only written to the log -
 // handy on a developer's machine with no mail server. Outside Development, Smtp:Host is
-// required: the log would otherwise hold working reset links.
+// required: the log would otherwise hold working reset links. Unless email is turned off.
 public sealed class EmailOptions
 {
     public const string SectionName = "Email";
+
+    // False turns email off (ADR-0068): nothing is sent or logged, and no mail server is needed
+    // anywhere - for a deployment that has none. Password reset emails then don't come; an Admin
+    // gives a temporary password instead.
+    public bool Enabled { get; init; } = true;
 
     public string From { get; init; } = "SmartDesk <no-reply@smartdesk.local>";
 

@@ -130,6 +130,20 @@ public class EmailDeliveryTests
         withSmtp.GetRequiredService<IEmailTransport>().Should().BeOfType<SmtpEmailTransport>();
     }
 
+    [Theory]
+    [InlineData("Production")]
+    [InlineData("Development")]
+    public void Infrastructure_TurnsEmailOff_NeedingNoMailServer_AndSendingNothing(string environment)
+    {
+        // A deployment with no mail server, such as the free cloud demo (ADR-0068).
+        using var off = Build(smtpHost: null, environment: environment, emailEnabled: false);
+        using var offWithSmtp = Build(smtpHost: "smtp.company.example", environment: environment, emailEnabled: false);
+
+        off.GetRequiredService<IOptions<EmailOptions>>().Value.Enabled.Should().BeFalse();
+        off.GetRequiredService<IEmailTransport>().Should().BeOfType<DisabledEmailTransport>();
+        offWithSmtp.GetRequiredService<IEmailTransport>().Should().BeOfType<DisabledEmailTransport>();
+    }
+
     [Fact]
     public void Infrastructure_RefusesToStartWithoutAFrontendUrl()
     {
@@ -141,7 +155,10 @@ public class EmailDeliveryTests
     }
 
     private static ServiceProvider Build(
-        string? smtpHost, string? frontendUrl = "http://localhost:4200", string environment = "Development")
+        string? smtpHost,
+        string? frontendUrl = "http://localhost:4200",
+        string environment = "Development",
+        bool emailEnabled = true)
     {
         var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
         {
@@ -151,6 +168,7 @@ public class EmailDeliveryTests
             ["Jwt:Key"] = new string('k', 32),
             ["App:FrontendUrl"] = frontendUrl,
             ["Email:Smtp:Host"] = smtpHost,
+            ["Email:Enabled"] = emailEnabled ? "true" : "false",
         }).Build();
         var services = new ServiceCollection();
         services.AddLogging();

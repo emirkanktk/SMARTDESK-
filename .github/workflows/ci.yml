@@ -3,7 +3,8 @@
 # Unit tests use in-memory SQLite; integration tests start PostgreSQL with Testcontainers.
 # Frontend tests use jsdom. The browser tests run the whole app - PostgreSQL, the API with the
 # Development seed, ng serve - and drive it in Chromium (#72).
-# The docker job builds both images and runs docker-compose.yml's app profile (ADR-0031).
+# The docker job builds both images and runs docker-compose.yml's app profile (ADR-0031); the
+# cloud job builds the one-container image and starts it as Render would (ADR-0068).
 name: CI
 
 on:
@@ -203,6 +204,34 @@ jobs:
             frontend/test-results/
             frontend/ng.log
             api.log
+          retention-days: 7
+
+  # The one-container image for the free cloud (ADR-0068, docs/DEPLOY.md), started as Render
+  # starts it - Production, an empty PostgreSQL given as a URL, email off, the demo office
+  # seeded, a bootstrap Admin - and checked as a visitor and a search engine see it.
+  cloud:
+    name: Cloud image - the one-container app
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Build the image
+        run: docker build -f deploy/Dockerfile -t smartdesk-cloud .
+
+      - name: Start it as Render would, and check it
+        run: bash deploy/check-cloud-image.sh smartdesk-cloud
+
+      - name: Keep the container's log of a failed run
+        if: failure()
+        run: docker logs sd-cloud-app > cloud.log 2>&1 || true
+
+      - name: Upload the log of a failed run
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: cloud
+          path: cloud.log
           retention-days: 7
 
   docker:
