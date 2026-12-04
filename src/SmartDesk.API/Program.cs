@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Localization;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using SmartDesk.API.Authentication;
+using SmartDesk.API.Hosting;
 using SmartDesk.API.Hubs;
 using SmartDesk.API.Logging;
 using SmartDesk.API.Middleware;
@@ -34,6 +35,14 @@ if (args.Contains("--vapid-keys"))
 
 var builder = WebApplication.CreateBuilder(args);
 
+// On Render (ADR-0068) the address the app is served at comes in RENDER_EXTERNAL_URL: it stands in
+// for App:FrontendUrl when that isn't set, so links, QR codes and passkeys use it.
+if (string.IsNullOrWhiteSpace(builder.Configuration["App:FrontendUrl"])
+    && Environment.GetEnvironmentVariable("RENDER_EXTERNAL_URL") is { Length: > 0 } renderUrl)
+{
+    builder.Configuration["App:FrontendUrl"] = renderUrl;
+}
+
 // Structured logs, to the console and to Seq (ADR-0053).
 builder.Services.AddSmartDeskLogging();
 
@@ -59,7 +68,7 @@ builder.Services.AddOpenApi(options =>
     options.AddOperationTransformer<BearerSecuritySchemeTransformer>();
 });
 
-builder.Services.AddApplication();
+builder.Services.AddApplication(builder.Configuration["MediatR:LicenseKey"]);
 builder.Services.AddInfrastructure(builder.Configuration);
 
 builder.Services.AddHttpContextAccessor();
@@ -152,7 +161,21 @@ builder.Services.Configure<ForwardedHeadersOptions>(options =>
     {
         options.KnownIPNetworks.Add(System.Net.IPNetwork.Parse(network));
     }
+
+    // A host whose own proxy is the only way in, with no fixed address to list (Render,
+    // ADR-0068): ForwardedHeaders:TrustAllProxies believes the last hop, whoever it is.
+    if (builder.Configuration.GetValue<bool>("ForwardedHeaders:TrustAllProxies"))
+    {
+        options.KnownProxies.Clear();
+        options.KnownIPNetworks.Clear();
+    }
 });
+
+// The app's own files, when the image put them next to the API (ADR-0068).
+if (builder.Environment.HasFrontend())
+{
+    builder.Services.AddFrontendHosting();
+}
 
 var app = builder.Build();
 
@@ -164,7 +187,27 @@ if (app.Configuration.GetValue<bool>("Database:MigrateOnStartup"))
     await app.Services.MigrateDatabaseAsync();
 }
 
-await app.Services.SeedDatabaseAsync(includeDemoData: app.Environment.IsDevelopment());
+// A demo office anywhere (ADR-0068): DemoData:SeedOnStartup seeds the demo people - with
+// passwords nobody knows outside Development - their resources, and six weeks of bookings into
+// an empty database, once: a public demo such as the free cloud one starts lived-in.
+var demoOffice = app.Configuration.GetValue<bool>("DemoData:SeedOnStartup");
+await app.Services.SeedDatabaseAsync(includeDemoData: app.Environment.IsDevelopment() || demoOffice);
+if (demoOffice)
+{
+    // Once the app answers: on a free instance's slow CPU the office takes a while, and the host
+    // wants the port open before then. Its one transaction leaves nothing half-done.
+    app.Lifetime.ApplicationStarted.Register(() => _ = Task.Run(async () =>
+    {
+        try
+        {
+            await app.Services.SeedDemoDataOnStartupAsync();
+        }
+        catch (Exception exception)
+        {
+            app.Logger.LogError(exception, "The demo office could not be seeded; the next start tries again.");
+        }
+    }));
+}
 
 // `--demo-data`: a lived-in office for a demo (ADR-0047) - people, floor plans, six weeks of
 // bookings - written once into a database with no bookings yet, then the API stops; exit code 1
@@ -221,6 +264,12 @@ if (!app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+
+// The app's own files and routes, before anything that would ask who's signed in (ADR-0068).
+if (app.Environment.HasFrontend())
+{
+    app.UseFrontendFiles();
+}
 
 app.UseCors(FrontendCorsPolicy);
 

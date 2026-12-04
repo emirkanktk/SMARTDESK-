@@ -2426,3 +2426,56 @@ new tables.
   - A day off the office's workdays shows only when someone's in.
   - The week is counted again after every change anywhere, 400 ms after the last: cheap for one
     office, and a cache if it ever isn't.
+
+## ADR-0068: The app on a free cloud: one container on Render, the database on Neon
+
+**Decision:**
+- A second image, `deploy/Dockerfile`, puts the whole app in one container: the API serves the
+  frontend's production build from `wwwroot` itself (`Hosting/FrontendHosting.cs`), with
+  nginx's security headers - read from the same `frontend/security-headers.conf` (ADR-0060) -
+  and caching rules, index.html for each of the app's routes, a 404 for a file the build doesn't
+  have, and compression for its files only, never the API's answers. docker-compose keeps nginx
+  and the API apart (ADR-0031).
+- `render.yaml` describes it for Render's free plan as a Blueprint: Frankfurt, health checked on
+  `/health`. Render asks once for the database's connection string and the first Admin
+  (`BootstrapAdmin`, ADR-0016), and makes the signing key itself. The database is Neon's free
+  PostgreSQL, whose URL (`postgresql://...?sslmode=require`) the app reads as it is
+  (`PostgresConnectionString`). [DEPLOY.md](DEPLOY.md) walks through it.
+- What a free host lacks, the app does without, each by a setting that's off by default:
+  - `Email:Enabled` false: no mail server needed, and nothing sent or logged. Reset emails don't
+    come; an Admin gives a temporary password.
+  - `DemoData:SeedOnStartup`: the demo office (ADR-0047) seeded once into an empty database, in
+    any environment. Outside Development its people get random passwords nobody is told, so
+    only the bootstrap Admin signs in.
+  - `ForwardedHeaders:TrustAllProxies`: Render's proxy, the only way in and of no fixed
+    address, is believed for the client's address and scheme (ADR-0028).
+  - `App:FrontendUrl` falls back to `RENDER_EXTERNAL_URL`, which Render sets.
+- Data Protection's keys (passkey challenges, reset links) are kept in the database
+  (`DataProtectionKeys`, migration `AddDataProtectionKeys`), everywhere: a container loses its
+  profile on every restart, which a free instance has after every idle spell.
+- For search engines: a description and Open Graph tags in index.html; `robots.txt`, keeping
+  them off the API, the door and lobby screens and the links with codes in them, and
+  `sitemap.xml` of the public pages, both from the app's address; and Search Console's
+  verification file, named by `Seo:GoogleSiteVerification`.
+- CI builds the image and starts it in Production against an empty PostgreSQL, as Render would.
+
+**Why:**
+- An address that works from anywhere, any time, without the laptop: the quick tunnel's changes
+  with every restart, and only works while the laptop is on.
+- One container: Render's free plan gives one service an address; two would need a proxy
+  between them and spend the month's free hours twice.
+- Neon: free PostgreSQL that doesn't expire; Render's own free database is deleted after 30 days.
+- Settings, not a fork: the same code everywhere, each concession named and off unless asked for.
+- **Rejected:** a VPS (always on, but paid, and a server to look after), and the laptop behind a
+  named tunnel (a fixed address, but only while it's on).
+- **Trade-offs:**
+  - A free instance sleeps after 15 minutes without a visit: the next visit waits about a minute,
+    and reminders, releases and notifications run only while it's awake.
+  - No email; no push notifications until VAPID keys are set (ADR-0056); no assistant without its
+    key.
+  - The schema migrates on startup (`Database:MigrateOnStartup`): the free plan has no step to
+    run it before.
+  - The demo office's bookings are around the day it was seeded, and age; a new database renews
+    it.
+  - Unless the repository is connected to the Render account, a new commit deploys when asked
+    (Manual Deploy).

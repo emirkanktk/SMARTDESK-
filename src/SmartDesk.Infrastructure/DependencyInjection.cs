@@ -1,4 +1,5 @@
 using System.Text;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -37,10 +38,12 @@ public static class DependencyInjection
         // history of what it changes (ADR-0052).
         services.AddScoped<FreedSlotsInterceptor>();
         services.AddScoped<AuditInterceptor>();
+        // The address as keywords, or a hosted database's URL (PostgresConnectionString,
+        // ADR-0068); read when the context is made, so settings added later still count.
         services.AddDbContext<SmartDeskDbContext>((provider, options) =>
             options
                 .UseNpgsql(
-                    configuration.GetConnectionString("DefaultConnection"),
+                    PostgresConnectionString.Normalize(configuration.GetConnectionString("DefaultConnection")),
                     npgsql => npgsql.UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery))
                 .AddInterceptors(
                     provider.GetRequiredService<FreedSlotsInterceptor>(),
@@ -108,21 +111,31 @@ public static class DependencyInjection
         // Email (ADR-0019): handlers queue, a background worker sends - over SMTP when
         // Email:Smtp:Host is set, to the log otherwise. The log gets the whole email, reset
         // links included, so that fallback is for Development only: anywhere else, anyone who
-        // can read the logs could take over any account. There, no SMTP host means no start.
+        // can read the logs could take over any account. There, no SMTP host means no start,
+        // unless email is turned off on purpose with Email:Enabled false (ADR-0068).
         services.AddOptions<EmailOptions>()
             .Bind(configuration.GetSection(EmailOptions.SectionName))
             .Validate(o => MailboxAddress.TryParse(o.From, out _), "Email:From must be an email address, e.g. SmartDesk <no-reply@example.com>.")
             .Validate<IHostEnvironment>(
-                (o, environment) => environment.IsDevelopment() || !string.IsNullOrWhiteSpace(o.Smtp.Host),
+                (o, environment) => !o.Enabled || environment.IsDevelopment() || !string.IsNullOrWhiteSpace(o.Smtp.Host),
                 "Email:Smtp:Host is required outside Development; without it every email, password reset links included, " +
-                "would only be written to the log. Set Email__Smtp__Host, Email__Smtp__Port and Email__From.")
+                "would only be written to the log. Set Email__Smtp__Host, Email__Smtp__Port and Email__From, " +
+                "or turn email off with Email__Enabled=false.")
             .ValidateOnStart();
         services.AddSingleton<EmailQueue>();
         services.AddSingleton<IEmailSender>(sp => sp.GetRequiredService<EmailQueue>());
         services.AddSingleton<IEmailTransport>(sp =>
-            string.IsNullOrWhiteSpace(sp.GetRequiredService<IOptions<EmailOptions>>().Value.Smtp.Host)
+        {
+            var email = sp.GetRequiredService<IOptions<EmailOptions>>().Value;
+            if (!email.Enabled)
+            {
+                return ActivatorUtilities.CreateInstance<DisabledEmailTransport>(sp);
+            }
+
+            return string.IsNullOrWhiteSpace(email.Smtp.Host)
                 ? ActivatorUtilities.CreateInstance<LoggingEmailTransport>(sp)
-                : ActivatorUtilities.CreateInstance<SmtpEmailTransport>(sp));
+                : ActivatorUtilities.CreateInstance<SmtpEmailTransport>(sp);
+        });
         services.AddHostedService<EmailDispatchWorker>();
 
         // Notifications on phones and browsers (ADR-0056): handlers and notifiers queue, a background
@@ -143,6 +156,12 @@ public static class DependencyInjection
 
         // Reset links expire, and work once: a reset changes the security stamp they're tied to.
         services.Configure<DataProtectionTokenProviderOptions>(o => o.TokenLifespan = AccountEmails.ResetLinkLifetime);
+
+        // The keys behind them and passkey challenges, in the database rather than the
+        // machine's profile, which a container loses on every restart (ADR-0068).
+        services.AddDataProtection()
+            .SetApplicationName("SmartDesk")
+            .PersistKeysToDbContext<SmartDeskDbContext>();
 
         services.TryAddSingleton(TimeProvider.System);
         services.AddSingleton<IJwtTokenGenerator, JwtTokenGenerator>();
@@ -246,5 +265,20 @@ public static class DependencyInjection
         }
 
         return await scope.ServiceProvider.GetRequiredService<DemoDataSeeder>().SeedAsync();
+    }
+
+    // DemoData:SeedOnStartup (ADR-0068): the demo office into a database with no bookings yet -
+    // once; after that, every start passes it by without a word. A free cloud host starts the
+    // app again after each idle spell.
+    public static async Task SeedDemoDataOnStartupAsync(this IServiceProvider services)
+    {
+        await using var scope = services.CreateAsyncScope();
+        var dbContext = scope.ServiceProvider.GetRequiredService<SmartDeskDbContext>();
+        if ((await dbContext.Database.GetPendingMigrationsAsync()).Any() || await dbContext.Reservations.AnyAsync())
+        {
+            return;
+        }
+
+        await scope.ServiceProvider.GetRequiredService<DemoDataSeeder>().SeedAsync();
     }
 }

@@ -1,0 +1,49 @@
+# The free cloud demo (ADR-0068, docs/DEPLOY.md): one web service on Render, built from
+# deploy/Dockerfile, its database on Neon. When the Blueprint is first applied, Render asks for
+# each value marked `sync: false`; the signing key it makes itself. RENDER_EXTERNAL_URL, which
+# Render sets, is the app's address (App:FrontendUrl).
+services:
+  - type: web
+    name: smartdesk
+    runtime: docker
+    plan: free
+    region: frankfurt
+    dockerfilePath: ./deploy/Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    envVars:
+      - key: ASPNETCORE_ENVIRONMENT
+        value: Production
+      # The port the app listens on, the image's.
+      - key: PORT
+        value: "8080"
+      # The free instance has 512 MB: one garbage-collected heap, not one per core.
+      - key: DOTNET_gcServer
+        value: "0"
+      # Neon's connection string, as its dashboard gives it (postgresql://...).
+      - key: ConnectionStrings__DefaultConnection
+        sync: false
+      # The first Admin: your own account, made on the first start (ADR-0016).
+      - key: BootstrapAdmin__Email
+        sync: false
+      - key: BootstrapAdmin__Password
+        sync: false
+      - key: BootstrapAdmin__FirstName
+        sync: false
+      - key: BootstrapAdmin__LastName
+        sync: false
+      - key: Jwt__Key
+        generateValue: true
+      # A new database is empty: the schema comes with the first start.
+      - key: Database__MigrateOnStartup
+        value: "true"
+      # A lived-in office to show, seeded once into the empty database; its people have
+      # passwords nobody knows.
+      - key: DemoData__SeedOnStartup
+        value: "true"
+      # No mail server on the free plan.
+      - key: Email__Enabled
+        value: "false"
+      # Render's own proxy is the only way in.
+      - key: ForwardedHeaders__TrustAllProxies
+        value: "true"

@@ -439,6 +439,11 @@ picker drops seconds and any difference would count as a change.
   the last week dimmed until the answer comes. Its columns are plain HTML and CSS, each a link
   to Who's in, with a table of the same; on the server, `OfficeBookings` is the one rule for
   which bookings bring people in, shared with Who's in.
+- **On a free cloud (ADR-0068).** `deploy/Dockerfile` builds one image: the API serves the
+  production build from `wwwroot` (`Hosting/FrontendHosting.cs`, nginx's headers and caching,
+  `robots.txt` and `sitemap.xml`), on Render with `render.yaml`, PostgreSQL on Neon. Settings
+  fill what a free host lacks: `Email:Enabled`, `DemoData:SeedOnStartup`,
+  `ForwardedHeaders:TrustAllProxies`; Data Protection's keys live in the database.
 - **The page without an account (ADR-0050).** While nobody is signed in, `visitorGuard` (a
   `canMatch`) gives `/check-in/:resourceId` a page of its own outside the shell, `DoorVisit`. It
   asks `GET /api/door/{id}/visit` with the code in a header through `DoorVisitService`, draws

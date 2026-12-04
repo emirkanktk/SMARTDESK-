@@ -2,6 +2,8 @@ using FluentAssertions;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Hosting.Internal;
 using Microsoft.Extensions.Time.Testing;
 using SmartDesk.Application.Features.Reports.Queries.GetUsageReport;
 using SmartDesk.Domain.Constants;
@@ -34,6 +36,8 @@ public sealed class DemoDataSeederTests : IDisposable
             .AddRoles<IdentityRole<Guid>>()
             .AddEntityFrameworkStores<SmartDeskDbContext>();
         services.AddSingleton<TimeProvider>(new FakeTimeProvider(Now));
+        // Development: the demo people sign in with the README's password (ADR-0068).
+        services.AddSingleton<IHostEnvironment>(new HostingEnvironment { EnvironmentName = Environments.Development });
         services.AddScoped<DemoResourceSeeder>();
         services.AddScoped<DemoDataSeeder>();
         _services = services.BuildServiceProvider();

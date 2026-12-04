@@ -20,10 +20,18 @@ namespace SmartDesk.Application;
 
 public static class DependencyInjection
 {
-    public static IServiceCollection AddApplication(this IServiceCollection services)
+    // MediatR asks for a license key in production (MediatR:LicenseKey; a free Community one for
+    // individuals and small companies, ADR-0068). Without one it works the same, and says so in
+    // the log.
+    public static IServiceCollection AddApplication(this IServiceCollection services, string? mediatRLicenseKey = null)
     {
         services.AddMediatR(cfg =>
         {
+            if (!string.IsNullOrWhiteSpace(mediatRLicenseKey))
+            {
+                cfg.LicenseKey = mediatRLicenseKey;
+            }
+
             cfg.RegisterServicesFromAssembly(typeof(AssemblyReference).Assembly);
             // Outermost: a request's freed times are offered to the waiting list only once it
             // has succeeded (ADR-0043).

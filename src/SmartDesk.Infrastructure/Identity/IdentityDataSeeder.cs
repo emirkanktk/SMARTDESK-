@@ -1,5 +1,7 @@
+using System.Security.Cryptography;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using SmartDesk.Domain.Constants;
 using SmartDesk.Infrastructure.Persistence;
@@ -13,9 +15,19 @@ public sealed class IdentityDataSeeder(
     SmartDeskDbContext dbContext,
     RoleManager<IdentityRole<Guid>> roleManager,
     UserManager<ApplicationUser> userManager,
+    IHostEnvironment environment,
     ILogger<IdentityDataSeeder> logger)
 {
     public const string DemoPassword = "SmartDesk123!";
+
+    // A demo account's password (ADR-0068): the README's in Development, where anyone may sign
+    // in as the demo people; anywhere else - a demo office seeded on purpose there with
+    // DemoData:SeedOnStartup - a random one of its own that nobody is told. There the people
+    // fill the office, and nobody signs in as them.
+    public static string DemoPasswordIn(IHostEnvironment environment) =>
+        environment.IsDevelopment()
+            ? DemoPassword
+            : $"Sd1!{Convert.ToBase64String(RandomNumberGenerator.GetBytes(24))}";
 
     public static readonly IReadOnlyList<DemoUser> DemoUsers =
     [
@@ -65,7 +77,7 @@ public sealed class IdentityDataSeeder(
                     FirstName = demo.FirstName,
                     LastName = demo.LastName,
                 };
-                EnsureSucceeded(await userManager.CreateAsync(user, DemoPassword), $"create user '{demo.Email}'");
+                EnsureSucceeded(await userManager.CreateAsync(user, DemoPasswordIn(environment)), $"create user '{demo.Email}'");
                 logger.LogInformation("Seeded demo user {Email}", demo.Email);
             }
 
