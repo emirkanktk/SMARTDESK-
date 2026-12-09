@@ -1,0 +1,217 @@
+:host {
+  display: block;
+  max-width: 56rem;
+}
+
+.intro {
+  margin: 0 0 var(--space-5);
+}
+
+section {
+  margin-bottom: var(--space-6);
+}
+
+.tabs {
+  display: flex;
+  gap: var(--space-1);
+  margin-bottom: var(--space-5);
+  box-shadow: inset 0 -1px 0 var(--color-border);
+  overflow-x: auto;
+}
+
+.tab {
+  flex-shrink: 0;
+  padding: var(--space-2) var(--space-3);
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  font: inherit;
+  font-weight: 500;
+  color: var(--color-text-muted);
+  white-space: nowrap;
+  cursor: pointer;
+
+  &:hover {
+    color: var(--color-text);
+  }
+
+  &.active {
+    border-bottom-color: var(--color-primary);
+    color: var(--color-primary);
+  }
+}
+
+.form {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: var(--space-4);
+}
+
+.field {
+  display: grid;
+  gap: var(--space-1);
+}
+
+textarea {
+  resize: vertical;
+}
+
+.check {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  cursor: pointer;
+
+  input {
+    margin-top: 0.25rem;
+  }
+
+  > span {
+    display: grid;
+  }
+}
+
+.hint {
+  font-size: 0.875rem;
+}
+
+.form-actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+// The link and its code, shown once: beside each other, the code under it on a phone.
+.invitation {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4);
+  margin-top: var(--space-4);
+  border-color: var(--color-primary);
+}
+
+.invitation-text {
+  display: grid;
+  flex: 1 1 18rem;
+  gap: var(--space-3);
+  min-width: 0;
+
+  p {
+    margin: 0;
+  }
+}
+
+.invitation-title {
+  margin: 0;
+  font-size: 1.125rem;
+  overflow-wrap: anywhere;
+}
+
+.qr {
+  flex: none;
+  width: 10rem;
+}
+
+.link {
+  font-family: ui-monospace, monospace;
+  font-size: 0.875rem;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.load-error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.empty,
+.kept {
+  margin: 0;
+}
+
+.kept {
+  margin-top: var(--space-2);
+  font-size: 0.875rem;
+}
+
+.visits {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.visit {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-left: 4px solid var(--color-border-strong);
+
+  &.here {
+    border-left-color: var(--color-success);
+  }
+
+  &.expected {
+    border-left-color: var(--color-primary);
+  }
+}
+
+.what {
+  display: grid;
+  flex: 1 1 16rem;
+  gap: 0.125rem;
+  min-width: 0;
+}
+
+.name {
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.company {
+  font-weight: 400;
+}
+
+.meta {
+  font-size: 0.875rem;
+}
+
+// Where they are, as a word: never the colour alone.
+.state {
+  justify-self: start;
+  margin-top: var(--space-1);
+  padding: 0.125rem var(--space-2);
+  border-radius: 999px;
+  background: var(--color-bg);
+  font-size: 0.8125rem;
+  font-weight: 600;
+
+  .here & {
+    background: var(--color-success-soft);
+    color: var(--color-success);
+  }
+
+  .expected & {
+    background: var(--color-primary-soft);
+    color: var(--color-primary);
+  }
+
+  .missed & {
+    background: var(--color-warning-soft);
+    color: var(--color-warning);
+  }
+}

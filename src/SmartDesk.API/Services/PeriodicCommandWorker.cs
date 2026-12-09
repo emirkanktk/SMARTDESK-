@@ -2,14 +2,15 @@ using MediatR;
 
 namespace SmartDesk.API.Services;
 
-// Runs a command in a fresh scope every "{section}:IntervalSeconds" (30 by default), for the
-// jobs that act on the clock. A job can therefore act up to one interval late, never early.
-// Set "{section}:Enabled" to false to switch it off.
+// Runs a command in a fresh scope every "{section}:IntervalSeconds" (defaultIntervalSeconds, 30
+// unless the job says otherwise), for the jobs that act on the clock. A job can therefore act up
+// to one interval late, never early. Set "{section}:Enabled" to false to switch it off.
 public abstract class PeriodicCommandWorker<TCommand>(
     IServiceScopeFactory scopeFactory,
     IConfiguration configuration,
     TimeProvider timeProvider,
-    string section) : BackgroundService
+    string section,
+    int defaultIntervalSeconds = 30) : BackgroundService
     where TCommand : IRequest<int>, new()
 {
     // What a run that did something (count > 0), or failed, writes to the log.
@@ -24,7 +25,7 @@ public abstract class PeriodicCommandWorker<TCommand>(
             return;
         }
 
-        var interval = TimeSpan.FromSeconds(Math.Max(1, configuration.GetValue($"{section}:IntervalSeconds", 30)));
+        var interval = TimeSpan.FromSeconds(Math.Max(1, configuration.GetValue($"{section}:IntervalSeconds", defaultIntervalSeconds)));
         using var timer = new PeriodicTimer(interval, timeProvider);
         do
         {

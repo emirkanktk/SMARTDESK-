@@ -8,6 +8,7 @@ import { LobbyService } from '../../core/services/lobby.service';
 import { QrCode } from '../../shared/components/qr-code/qr-code';
 import { DoorState, doorState } from '../door-screen/door-screen';
 import { LobbyNews } from './lobby-news';
+import { LobbyWelcome } from './lobby-welcome';
 
 /** How often the screen asks again. */
 export const LOBBY_REFRESH_MS = 30_000;
@@ -41,7 +42,7 @@ interface AgendaRow {
  * 30 seconds, and keeps the TV from going dark while it's shown.
  */
 @Component({
-  imports: [LobbyNews, QrCode],
+  imports: [LobbyNews, LobbyWelcome, QrCode],
   selector: 'app-lobby',
   styleUrl: './lobby.scss',
   templateUrl: './lobby.html',

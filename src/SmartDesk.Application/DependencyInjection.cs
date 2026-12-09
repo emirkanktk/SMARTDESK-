@@ -13,6 +13,7 @@ using SmartDesk.Application.Features.Reservations.Commands.CreateReservation;
 using SmartDesk.Application.Features.Reservations.Commands.UpdateReservation;
 using SmartDesk.Application.Features.Reservations.Common;
 using SmartDesk.Application.Features.Resources.Common;
+using SmartDesk.Application.Features.Visits.Common;
 using SmartDesk.Application.Features.Waitlist.Offers;
 using SmartDesk.Application.Resources;
 
@@ -50,6 +51,7 @@ public static class DependencyInjection
         services.AddScoped<IssueReader>();
         services.AddScoped<Invitees>();
         services.AddScoped<MeetingInvitations>();
+        services.AddScoped<VisitSteps>();
 
         // Every rule for what a booking is for, in one place (ADR-0046).
         services.AddScoped<BookingPolicy>();

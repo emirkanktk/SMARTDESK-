@@ -62,6 +62,7 @@ describe('Guide', () => {
       'Check in at the door',
       'Report a problem',
       'Meetings and your inbox',
+      'Expecting a visitor',
       'Running over',
       'Your reservations',
       'Make it yours',
@@ -126,6 +127,7 @@ describe('Guide', () => {
       ["Open Who's in", '/whos-in'],
       ['Book a resource', '/reservations/new'],
       ['Open your inbox', '/inbox'],
+      ['Open Visitors', '/visitors'],
       ['My reservations', '/reservations/mine'],
       ['My profile', '/profile'],
     ]);

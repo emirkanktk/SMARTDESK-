@@ -611,6 +611,10 @@ The signed-in user's own messages; nobody sees anyone else's.
                                  // | BookingApproved | BookingDeclined (to whoever asked, from the
                                  //   Admin; the reason is why it was declined) | ApprovalLapsed
                                  //   (to whoever asked: nobody approved it before its start)
+                                 // | VisitorArrived (ADR-0069: to a visitor's host, from nobody
+                                 //   when the visitor said so, from the Admin who let them in;
+                                 //   resourceName is the visitor's name, note their company,
+                                 //   both times when they arrived)
   "reservationId": "…",          // null once the booking is gone
   "senderId": "…", "senderName": "Zeynep Kaya",  // both null for a release, a WaitlistBooked or
                                  // an ApprovalLapsed, which nobody sent
@@ -748,9 +752,9 @@ Push). Off until the API has its VAPID keys.
   them. Switched-off accounts get none.
 - The payload is what Angular's service worker shows: `{ notification: { title, body, icon, tag,
   data: { onActionClick: { default: { operation: "navigateLastFocusedOrOpen", url } } } } }`.
-  Tapping it opens `/reservations/mine`, `/inbox`, `/admin/approvals` or `/profile`. Beside it,
-  `badge`: the recipient's unread messages as it's sent, its own among them, which SmartDesk's
-  worker puts on the installed app's icon (ADR-0058).
+  Tapping it opens `/reservations/mine`, `/inbox`, `/admin/approvals`, `/visitors` or
+  `/profile`. Beside it, `badge`: the recipient's unread messages as it's sent, its own among
+  them, which SmartDesk's worker puts on the installed app's icon (ADR-0058).
 - Each is encrypted for its device (RFC 8291, `Content-Encoding: aes128gcm`) and carries a VAPID
   token (RFC 8292, `Authorization: vapid t=…, k=…`, valid 12 hours), a `TTL` - 15 minutes for the
   booking notices, an hour for a release, a day for a message - and an `Urgency`. A device its
@@ -787,12 +791,18 @@ log) and kept only as its SHA-256.
   "desks": [ { "location": "3rd Floor", "free": 4, "total": 6 } ],  // active desks, free right now
   "announcements": [                      // showing now, newest first, at most 3 (ADR-0065)
     { "id": "…", "title": "Breakfast on Friday", "body": "Croissants on the 5th floor.", "tone": "Good" }
+  ],
+  "welcomes": [                           // visitors who've just arrived, newest first, at most 3
+    { "id": "…", "visitorName": "Deniz", "hostName": "Ayşe" }   // first names only (ADR-0069)
   ]
 }
 ```
 
 No names anywhere: a lobby is no place for them, as a corridor isn't (ADR-0034). An
-announcement comes without its author for the same reason.
+announcement comes without its author for the same reason. The one exception is a visitor whose
+host asked for them to be welcomed (ADR-0069): for ten minutes after they arrive, until they
+leave, their first name and their host's, which is what a receptionist would say aloud.
+`hostName` is null once the host's account is gone.
 
 ## Announcements (ADR-0065)
 
@@ -819,6 +829,62 @@ Admin asks.
   "authorName": "Zeynep Kaya"              // null once the account is gone
 }
 ```
+
+## Visitors (ADR-0069)
+
+Someone coming to see a person in the office: registered by their host, who sends them their
+invitation link. The visitor opens it on their phone with no account and says they're here, and
+the host is told at once. Each visit proves itself with a token of its own, given out once in
+its link (`/visit/<id>#<token>`, after `#`, so it reaches no server's log) and kept only as its
+SHA-256.
+
+| Method | Path | Auth | Command/Query | Notes |
+|---|---|---|---|---|
+| GET | `/api/visits/mine` | any authenticated user | `GetMyVisitsQuery` | → the caller's own visits still kept, those to come and the past month's, latest first, the latest 200 |
+| GET | `/api/visits?date=2026-12-09&timeZone=Europe/Istanbul` | Admin | `GetVisitsOnDayQuery` | → everyone's visits expected that local day, by time, with `hostName`: for reception. `date` omitted → today in `timeZone`; `timeZone` omitted → UTC, unknown → 400; a date outside the years 2000-2100 → 400 |
+| POST | `/api/visits` | any authenticated user | `CreateVisitCommand` | body `{ visitorName, visitorCompany?, expectedAt, note?, welcomeOnLobby }` → 201 `{ visit, link }`, `Cache-Control: no-store`: the link is shown this once. 400: `visitorName` missing, over 100 characters or not on one line; `visitorCompany` over 100 or not on one line; `note` over 500, or with control characters other than line breaks and tabs; `expectedAt` more than an hour ago, or more than 90 days on. 409 `visits-full` with 50 of the caller's still to come |
+| POST | `/api/visits/{id}/link` | the host, or an Admin | `NewVisitLinkCommand` | → `{ visit, link }`, `Cache-Control: no-store`: a new token, and the old link stops working. 403 for someone else's, 404 for none |
+| POST | `/api/visits/{id}/arrived` | the host, or an Admin | `RecordVisitStepCommand` | → the visit, arrived now, at any time. The first arrival tells the host (below), unless the host said so; again changes nothing. 403, 404 as above |
+| POST | `/api/visits/{id}/left` | the host, or an Admin | `RecordVisitStepCommand` | → the visit, left now; again changes nothing. 409 `visit-not-arrived` before it arrived |
+| DELETE | `/api/visits/{id}` | the host, or an Admin | `CancelVisitCommand` | → 204: called off, and its link stops working. 409 `visit-arrived` once the visitor is there |
+| GET | `/api/visits/{id}/invitation` | none (the link's token in `X-Visit-Token`) | `GetInvitationQuery` | → what the visitor sees (below). 404, as for no visit at all, when the token isn't the visit's. Limited by address: `RateLimiting:VisitInvitationPermitsPerMinute`, 120 by default |
+| POST | `/api/visits/{id}/invitation/arrived` | as above | `RecordInvitationStepCommand` | → the invitation, arrived now: the visitor says they're here. Only from `arrivalOpensAt` until `arrivalClosesAt`, else 409 `visit-closed`; again changes nothing |
+| POST | `/api/visits/{id}/invitation/left` | as above | `RecordInvitationStepCommand` | → the invitation, left now; again changes nothing. 409 `visit-not-arrived` before it arrived |
+
+```json
+// A visit, to its host and reception
+{
+  "id": "…", "hostId": "…",
+  "hostName": "Ayşe Yılmaz",               // on reception's list only; null otherwise
+  "visitorName": "Deniz Kaya", "visitorCompany": "Acme",   // company null when not given
+  "expectedAt": "2026-12-09T07:30:00Z",
+  "note": "Ask for me at the front desk.", // for the visitor, on their invitation; its lines kept
+  "welcomeOnLobby": true,                  // the lobby screens greet them when they arrive
+  "createdAt": "2026-12-08T15:00:00Z",
+  "arrivedAt": null, "leftAt": null        // when they arrived and left; null until then
+}
+
+// What the visitor's link shows them
+{
+  "visitorName": "Deniz Kaya", "visitorCompany": "Acme",
+  "hostName": "Ayşe Yılmaz",               // null once the host's account is gone
+  "expectedAt": "2026-12-09T07:30:00Z",
+  "note": "Ask for me at the front desk.",
+  "now": "2026-12-09T07:21:00Z",           // the server's clock
+  "arrivalOpensAt": "2026-12-09T05:30:00Z",  // two hours before their time
+  "arrivalClosesAt": "2026-12-09T19:30:00Z", // twelve hours after it
+  "arrivedAt": null, "leftAt": null
+}
+```
+
+- The first arrival, however it's said, puts a `VisitorArrived` message in the host's inbox
+  (see Inbox), sent live and to their devices (ADR-0056): "Your visitor is here", "Deniz Kaya
+  (Acme), 10:21", opening `/visitors`. From nobody when the visitor said so; from the Admin who
+  let them in; none when the host said so themselves.
+- With `welcomeOnLobby`, the lobby screens greet the visitor for ten minutes after they arrive,
+  until they leave, by first name, with their host's (see Lobby screens).
+- Visits are deleted 30 days after `expectedAt`, the visitor's name with them, every hour
+  (`Visits:IntervalSeconds`, 3600 by default). The history (ADR-0052) doesn't keep them.
 
 ## Check-in (ADR-0030)
 
@@ -1283,7 +1349,8 @@ to be told why it's gone.
     on the language: `resource-unavailable`, `resource-blocked`, `reservation-overlaps`,
     `resource-has-reservations`,
     `block-overlaps-block`, `block-overlaps-reservations`, `check-in-not-used`,
-    `nothing-to-check-in`, `issue-already-reported`, `issue-resolved`, `booking-limit`. A series
+    `nothing-to-check-in`, `issue-already-reported`, `issue-resolved`, `booking-limit`,
+    `visits-full`, `visit-arrived`, `visit-not-arrived`, `visit-closed`. A series
     date skipped outside office hours has `code: "outside-office-hours"`. The 403 for a pending password
     change has `code: "password-change-required"` (ADR-0021).
   - Emails are written in the recipient's language: the one they last signed in with, saved

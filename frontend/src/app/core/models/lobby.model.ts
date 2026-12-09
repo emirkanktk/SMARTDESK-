@@ -19,6 +19,18 @@ export interface Lobby {
   desks: LobbyDesks[];
   /** The announcements showing now, newest first (ADR-0065). */
   announcements: LobbyAnnouncement[];
+  /** Visitors who've just arrived, to greet, newest first (ADR-0069). */
+  welcomes: LobbyWelcome[];
+}
+
+/**
+ * A visitor who's just arrived, greeted by first name with their host's: the one exception to a
+ * lobby's having no names, and one their host asks for. hostName is null when there's none to give.
+ */
+export interface LobbyWelcome {
+  id: string;
+  visitorName: string;
+  hostName: string | null;
 }
 
 /** A meeting room with the rest of today, as its door screen shows it. */

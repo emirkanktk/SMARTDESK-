@@ -28,6 +28,9 @@ public static class PushTexts
     public const string ProfileUrl = "/profile";
     public const string DashboardUrl = "/dashboard";
 
+    // The host's list of their visitors (ADR-0069).
+    public const string VisitorsUrl = "/visitors";
+
     // Profile's list of signed-in devices (ADR-0061), where a sign-in someone doesn't recognise ends.
     public const string SignedInDevicesUrl = "/profile#sessions";
 
@@ -129,18 +132,32 @@ public static class PushTexts
             InboxMessageKind.BookingApproved => T(culture, nameof(Messages.Push_Inbox_BookingApproved), sender),
             InboxMessageKind.BookingDeclined => T(culture, nameof(Messages.Push_Inbox_BookingDeclined), sender),
             InboxMessageKind.ApprovalLapsed => T(culture, nameof(Messages.Push_Inbox_ApprovalLapsed)),
+            InboxMessageKind.VisitorArrived => T(culture, nameof(Messages.Push_Inbox_VisitorArrived)),
             _ => T(culture, nameof(Messages.Push_Inbox_New)),
         };
 
         return new PushContent(
             title,
             MessageBody(message, culture, zone),
-            message.Kind == InboxMessageKind.ApprovalRequested ? ApprovalsUrl : InboxUrl,
+            message.Kind switch
+            {
+                InboxMessageKind.ApprovalRequested => ApprovalsUrl,
+                InboxMessageKind.VisitorArrived => VisitorsUrl,
+                _ => InboxUrl,
+            },
             $"inbox-{message.Id}");
     }
 
     private static string MessageBody(InboxMessageDto message, CultureInfo culture, TimeZoneInfo zone)
     {
+        // "Ayşe Yılmaz (Acme), 10:02": who's here, and since when (ADR-0069). The same in both
+        // languages, as Which is.
+        if (message.Kind == InboxMessageKind.VisitorArrived)
+        {
+            var who = string.IsNullOrWhiteSpace(message.Note) ? message.ResourceName : $"{message.ResourceName} ({message.Note})";
+            return $"{who}, {Clock(message.StartDateTime, zone)}";
+        }
+
         // A fixed problem's times are when it was reported and resolved; what matters is what it was.
         if (message.Kind == InboxMessageKind.IssueResolved)
         {

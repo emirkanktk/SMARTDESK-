@@ -189,7 +189,7 @@ the booking it's about.
 |---|---|---|
 | Id | Guid | version 7, so ids sort like `CreatedAt` |
 | RecipientId | Guid | an account id; no FK across the Identity boundary |
-| Kind | InboxMessageKind | MeetingInvitation / MeetingChanged / MeetingCancelled / MeetingUninvited / MeetingAccepted / MeetingDeclined / MeetingExtended (ADR-0033) / SeriesInvitation / SeriesCancelled / SeriesAccepted / SeriesDeclined (ADR-0035) / IssueResolved (ADR-0037) / CancelledByBlock (ADR-0038) |
+| Kind | InboxMessageKind | MeetingInvitation / MeetingChanged / MeetingCancelled / MeetingUninvited / MeetingAccepted / MeetingDeclined / MeetingExtended (ADR-0033) / SeriesInvitation / SeriesCancelled / SeriesAccepted / SeriesDeclined (ADR-0035) / IssueResolved (ADR-0037) / CancelledByBlock (ADR-0038) / VisitorArrived (ADR-0069: the visitor's name as `ResourceName`, their company as `Note`, both times when they arrived) |
 | SenderId | Guid? | who caused it; null for a release |
 | ReservationId | Guid? | FK → `Reservation.Id`, set null when the booking is deleted |
 | ResourceName | string (200) | the meeting when the message was sent: the room's name, |
@@ -346,6 +346,27 @@ when it's posted until it ends.
 | CreatedAt | DateTime | UTC, when it was posted, and so when it starts showing |
 | EndsAt | DateTime | UTC, when it stops showing: later than `CreatedAt`, 60 days after it at most |
 | CreatedByUserId | Guid? | the Admin who posted it, with no FK across the Identity boundary |
+
+### Visit (ADR-0069)
+
+Someone from outside the office coming to see someone in it. Their host registers them and hands
+them a link of their own, which proves itself with a token that is never stored: only its hash.
+With it the visitor says they've arrived, and their host is told. Not in the history (ADR-0052);
+deleted 30 days after `ExpectedAt`, the visitor's name with it.
+
+| Field | Type | Notes |
+|---|---|---|
+| Id | Guid | key |
+| HostUserId | Guid | whose guest they are, with no FK across the Identity boundary |
+| VisitorName | string (100) | one line: "Deniz Kaya" |
+| VisitorCompany | string? (100) | one line, or none |
+| ExpectedAt | DateTime | UTC, when they're expected: from an hour before it's registered to 90 days after |
+| Note | string? (500) | for the visitor, on their invitation: where to come, whom to ask for |
+| WelcomeOnLobby | bool | the lobby screens greet them by first name when they arrive, with their host's |
+| TokenHash | string (64) | SHA-256 of the link's token, hex |
+| CreatedAt | DateTime | UTC |
+| ArrivedAt | DateTime? | UTC, when they arrived, written once; null until then |
+| LeftAt | DateTime? | UTC, when they left; only after `ArrivedAt` |
 
 ## Relationships
 
@@ -505,6 +526,14 @@ erDiagram
         datetime EndsAt "when it stops showing"
         uuid CreatedByUserId "the Admin who posted it"
     }
+    Visit {
+        uuid Id PK
+        uuid HostUserId "whose guest they are"
+        string VisitorName
+        datetime ExpectedAt
+        string TokenHash "SHA-256 of its link's token"
+        datetime ArrivedAt "when they arrived, or none"
+    }
 
     ApplicationUser |o--o{ ApplicationUser : manages
     ApplicationUser ||--o{ UserSession : "signs in with"
@@ -533,6 +562,7 @@ erDiagram
     ApplicationUser ||..o| CalendarFeed : "subscribes with"
     ApplicationUser ||..o{ PushSubscription : "is notified on"
     ApplicationUser |o..o{ Announcement : posts
+    ApplicationUser ||..o{ Visit : "is visited in"
 ```
 
 - A resource with no `ResourceTeam` rows is shared by everyone (ADR-0022).
@@ -577,6 +607,10 @@ erDiagram
 - `LobbyScreens(TokenHash)` - unique: the screen a token belongs to, when it asks (ADR-0064).
 - `Announcements(EndsAt)` - the ones still showing, for every dashboard and lobby screen
   (ADR-0065).
+- `Visits(HostUserId, ExpectedAt)` - someone's own visitors, by time; `Visits(ExpectedAt)` - a
+  day's for reception, and the old ones to delete; `Visits(ArrivedAt)` - the ones just arrived,
+  for the lobby screens' welcome (ADR-0069). An invitation is found by its id, then its token's
+  hash checked.
 
 ## Constraints
 
@@ -664,6 +698,13 @@ erDiagram
     get in. Only those who may manage the resource move a report on, and `Resolved` is final.
     Resolving tells the reporter in their inbox, unless they resolved it themselves. The single
     definition of "the same problem" lives in `SmartDesk.Domain.Rules.IssueRules`.
+14. **Visitors (ADR-0069).** A host registers their own visitors, 50 at most still to come. The
+    visitor's link may say they've arrived only from two hours before `ExpectedAt` until twelve
+    hours after; their host or an Admin may say so at any time. The first arrival is written
+    only where there was none, in the transaction that tells the host, so they're told once
+    however it was said - and not at all when they said it themselves. A visit arrived can't be
+    called off, and one not arrived can't be left. The single definition lives in
+    `SmartDesk.Domain.Rules.VisitRules` and `VisitSteps`.
 
 ## Concurrency (formerly an open question)
 

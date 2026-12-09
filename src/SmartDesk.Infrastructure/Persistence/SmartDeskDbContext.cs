@@ -45,6 +45,7 @@ public class SmartDeskDbContext(DbContextOptions<SmartDeskDbContext> options)
     public DbSet<PushSubscription> PushSubscriptions => Set<PushSubscription>();
     public DbSet<LobbyScreen> LobbyScreens => Set<LobbyScreen>();
     public DbSet<Announcement> Announcements => Set<Announcement>();
+    public DbSet<Visit> Visits => Set<Visit>();
 
     public DbSet<UserSession> UserSessions => Set<UserSession>();
 
@@ -151,6 +152,21 @@ public class SmartDeskDbContext(DbContextOptions<SmartDeskDbContext> options)
             entity.Property(e => e.Location).HasMaxLength(200);
             entity.Property(e => e.TokenHash).IsRequired().HasMaxLength(64);
             entity.HasIndex(e => e.TokenHash).IsUnique();
+        });
+
+        // Visitors (ADR-0069): a host's own listed by time, a day's for reception and the old ones
+        // that go by their time, the ones just arrived for the lobby screens' welcome. An
+        // invitation is found by its id, then its token's SHA-256 checked. No foreign key across
+        // the Identity boundary.
+        builder.Entity<Visit>(entity =>
+        {
+            entity.Property(e => e.VisitorName).IsRequired().HasMaxLength(VisitRules.MaxNameLength);
+            entity.Property(e => e.VisitorCompany).HasMaxLength(VisitRules.MaxCompanyLength);
+            entity.Property(e => e.Note).HasMaxLength(VisitRules.MaxNoteLength);
+            entity.Property(e => e.TokenHash).IsRequired().HasMaxLength(64);
+            entity.HasIndex(e => new { e.HostUserId, e.ExpectedAt });
+            entity.HasIndex(e => e.ExpectedAt);
+            entity.HasIndex(e => e.ArrivedAt);
         });
 
         // Personal calendar links (ADR-0048), one per account: keyed by the account id, with no

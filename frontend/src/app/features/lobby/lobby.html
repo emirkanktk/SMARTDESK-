@@ -26,6 +26,10 @@
       </div>
     </header>
 
+    @if (lobby.welcomes.length > 0) {
+      <app-lobby-welcome [welcomes]="lobby.welcomes" />
+    }
+
     @if (lobby.announcements.length > 0) {
       <app-lobby-news [announcements]="lobby.announcements" />
     }

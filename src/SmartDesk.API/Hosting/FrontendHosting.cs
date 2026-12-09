@@ -35,9 +35,10 @@ public static partial class FrontendHosting
     };
 
     // Search engines may read the public pages; the API, the door and lobby screens, and the
-    // links with a code or a token in them are no business of theirs.
+    // links with a code or a token in them - a visitor's invitation (ADR-0069) among them - are no
+    // business of theirs.
     private static readonly string[] Disallowed =
-        ["/api/", "/hubs/", "/door/", "/lobby", "/check-in/", "/reset-password", "/change-password"];
+        ["/api/", "/hubs/", "/door/", "/lobby", "/check-in/", "/visit/", "/reset-password", "/change-password"];
 
     private static readonly string[] PublicPages = ["/", "/login", "/register"];
 

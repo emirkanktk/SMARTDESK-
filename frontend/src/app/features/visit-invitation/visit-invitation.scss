@@ -1,0 +1,119 @@
+// Opened on a visitor's phone, without the app around it: one column, the brand on top.
+:host {
+  display: block;
+  min-height: 100vh;
+  padding: var(--space-4) var(--space-4) var(--space-6);
+}
+
+.top,
+.page {
+  max-width: 36rem;
+  margin: 0 auto;
+}
+
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-5);
+}
+
+.preferences {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.brand {
+  display: inline-flex;
+  font-size: 1.5rem;
+  text-decoration: none;
+}
+
+.eyebrow {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.hello {
+  margin: var(--space-1) 0 var(--space-2);
+  overflow-wrap: anywhere;
+}
+
+.host,
+.when {
+  margin: 0;
+  font-size: 1.125rem;
+}
+
+.when {
+  margin-top: var(--space-1);
+  font-weight: 700;
+}
+
+.note {
+  margin-top: var(--space-4);
+
+  p {
+    margin: 0;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+  }
+}
+
+.note-title {
+  margin: 0 0 var(--space-2);
+  font-size: 1rem;
+}
+
+.step {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+  margin-top: var(--space-5);
+
+  p {
+    margin: 0;
+  }
+}
+
+// Easy to hit with a thumb.
+.big {
+  min-width: 14rem;
+  min-height: 3.25rem;
+  font-size: 1.125rem;
+}
+
+.welcome {
+  display: grid;
+  gap: var(--space-1);
+  width: 100%;
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-left: 4px solid var(--color-success);
+  border-radius: var(--radius);
+  background: var(--color-success-soft);
+
+  &.gone {
+    border-left-color: var(--color-border-strong);
+    background: var(--color-surface);
+  }
+}
+
+.welcome-title {
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.load-error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}

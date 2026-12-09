@@ -1107,4 +1107,49 @@
   <data name="Passkey_WrongPassword" xml:space="preserve">
     <value>Parola yanlış.</value>
   </data>
+  <data name="Entity_Visit" xml:space="preserve">
+    <value>Ziyaret</value>
+  </data>
+  <data name="Visit_NotYours" xml:space="preserve">
+    <value>Bunu yalnızca ziyaretçiyi davet eden kişi ya da bir yönetici yapabilir.</value>
+  </data>
+  <data name="Visit_InPast" xml:space="preserve">
+    <value>Bu saat geçti: bir ziyaret, saatinden en geç bir saat sonrasına kadar kaydedilebilir.</value>
+  </data>
+  <data name="Visit_TooFarAhead" xml:space="preserve">
+    <value>Bir ziyaret en fazla {0} gün sonrası için kaydedilebilir.</value>
+  </data>
+  <data name="Visit_Full" xml:space="preserve">
+    <value>Gelecek en fazla {0} ziyaretçiniz olabilir. Önce bir ziyareti iptal edin.</value>
+  </data>
+  <data name="Visit_AlreadyArrived" xml:space="preserve">
+    <value>Bu ziyaretçi geldi; ziyaret artık iptal edilemez.</value>
+  </data>
+  <data name="Visit_NotArrived" xml:space="preserve">
+    <value>Bu ziyaretçi henüz gelmedi.</value>
+  </data>
+  <data name="Visit_TooEarly" xml:space="preserve">
+    <value>Geldiğinizi bildirmek için henüz erken. Ziyaret saatinize yakın tekrar deneyin.</value>
+  </data>
+  <data name="Visit_TooLate" xml:space="preserve">
+    <value>Ziyaret saatiniz geçti. Resepsiyona ya da ziyaret ettiğiniz kişiye başvurun.</value>
+  </data>
+  <data name="Error_TooManyInvitationRequests" xml:space="preserve">
+    <value>Bu davet için kısa sürede çok fazla istek yapıldı. Bir dakika bekleyip tekrar deneyin.</value>
+  </data>
+  <data name="Push_Inbox_VisitorArrived" xml:space="preserve">
+    <value>Ziyaretçiniz geldi</value>
+  </data>
+  <data name="Property_VisitorName" xml:space="preserve">
+    <value>Ziyaretçinin adı</value>
+  </data>
+  <data name="Property_VisitorCompany" xml:space="preserve">
+    <value>Ziyaretçinin şirketi</value>
+  </data>
+  <data name="Property_ExpectedAt" xml:space="preserve">
+    <value>Geliş zamanı</value>
+  </data>
+  <data name="Property_Step" xml:space="preserve">
+    <value>Adım</value>
+  </data>
 </root>

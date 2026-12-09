@@ -109,6 +109,19 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
     link: { path: '/inbox', label: $localize`:@@guide.meetings.link:Open your inbox` },
   },
   {
+    // ADR-0069.
+    id: 'visitors',
+    icon: 'badge',
+    title: $localize`:@@guide.visitors.title:Expecting a visitor`,
+    steps: [
+      $localize`:@@guide.visitors.register:Someone coming to see you? Register them under Visitors with when they're due, and send them their invitation: share its link, or let them scan its code.`,
+      $localize`:@@guide.visitors.arrive:They open it on their phone, with no account, and tap I'm here at the door. You're told at once, in your inbox and on your phone.`,
+      $localize`:@@guide.visitors.lobby:Ask for it, and the lobby screens welcome them for ten minutes, with their first name and yours only.`,
+      $localize`:@@guide.visitors.reception:No phone to hand? Mark them arrived yourself. Admins see everyone's visitors for the day under Reception today, and can do it for you.`,
+    ],
+    link: { path: '/visitors', label: $localize`:@@guide.visitors.link:Open Visitors` },
+  },
+  {
     id: 'longer',
     icon: 'clock',
     title: $localize`:@@guide.longer.title:Running over`,

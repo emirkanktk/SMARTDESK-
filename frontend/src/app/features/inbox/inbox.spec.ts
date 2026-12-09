@@ -524,6 +524,45 @@ describe('Inbox', () => {
     expect(message.querySelector('a')).toBeNull(); // no meeting to open
     expect(message.querySelector('app-meeting-answer')).toBeNull();
   });
+
+  it('tells a host their visitor is here, with their company, and opens their visitors (ADR-0069)', async () => {
+    list.mockReturnValue(
+      of([
+        inboxMessage({
+          id: 'm-visitor',
+          kind: 'VisitorArrived',
+          senderId: null,
+          senderName: null,
+          reservationId: null,
+          resourceName: 'Deniz Arslan',
+          startDateTime: utc('2026-10-01T14:02'),
+          endDateTime: utc('2026-10-01T14:02'),
+          note: 'Acme',
+        }),
+        inboxMessage({
+          id: 'm-reception',
+          kind: 'VisitorArrived',
+          senderName: 'Selin Kaya',
+          reservationId: null,
+          resourceName: 'Mert Can',
+          startDateTime: utc('2026-10-01T13:15'),
+          endDateTime: utc('2026-10-01T13:15'),
+          note: null,
+        }),
+      ]),
+    );
+    await render();
+    const [visitor, atReception] = messages();
+
+    expect(headlines()).toEqual(['Your visitor is here', 'Selin Kaya let your visitor in']);
+    expect(text(visitor.querySelector('.meeting')!)).toBe('Deniz Arslan (Acme) · Thu 1 Oct, 14:02');
+    expect(text(atReception.querySelector('.meeting')!)).toBe('Mert Can · Thu 1 Oct, 13:15');
+    expect(visitor.querySelector('.note')).toBeNull();
+    const toVisitors = visitor.querySelector<HTMLAnchorElement>('.actions a')!;
+    expect(text(toVisitors)).toBe('See your visitors');
+    expect(toVisitors.getAttribute('href')).toBe('/visitors');
+  });
+
   describe('a meeting that repeats (ADR-0035)', () => {
     const series = {
       id: 'series-1',

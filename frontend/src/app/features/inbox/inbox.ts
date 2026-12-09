@@ -3,7 +3,7 @@ import { Component, LOCALE_ID, OnInit, computed, inject, signal } from '@angular
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { Subject, catchError, finalize, forkJoin, merge, of, switchMap, tap } from 'rxjs';
-import { inboxHeadline, messageWhen } from '../../core/i18n/inbox-texts';
+import { inboxHeadline, messageSubject, messageWhen } from '../../core/i18n/inbox-texts';
 import { INBOX_PAGE_SIZE, InboxMessage, InboxMessageKind } from '../../core/models/inbox.model';
 import { Reservation } from '../../core/models/reservation.model';
 import { AuthService } from '../../core/services/auth.service';
@@ -33,6 +33,7 @@ const KIND_ICONS: Record<InboxMessageKind, IconName> = {
   BookingApproved: 'calendar-check',
   BookingDeclined: 'close',
   ApprovalLapsed: 'clock',
+  VisitorArrived: 'badge',
 };
 
 /** News of a meeting the reader is still invited to, which they can answer. */
@@ -153,27 +154,32 @@ export class Inbox implements OnInit {
       return {
         message,
         headline: inboxHeadline(message),
-        when: `${message.resourceName} · ${messageWhen(message, this.locale)}`,
+        when: `${messageSubject(message)} · ${messageWhen(message, this.locale)}`,
         received: this.receivedAt(new Date(message.createdAt), now),
         icon: KIND_ICONS[message.kind],
         unread: message.readAt === null,
+        // A visitor's note is their company, which the subject already says.
         quote: WITH_A_REASON.includes(message.kind)
           ? message.reason
-          : answer || message.kind === 'MeetingUninvited'
+          : answer || message.kind === 'MeetingUninvited' || message.kind === 'VisitorArrived'
             ? null
             : message.note,
         link:
           message.kind === 'ApprovalRequested'
             ? ['/admin', 'approvals']
-            : target !== null && (invitation || answer || ABOUT_A_BOOKING.includes(message.kind))
-              ? ['/reservations', target, 'edit']
-              : null,
+            : message.kind === 'VisitorArrived'
+              ? ['/visitors']
+              : target !== null && (invitation || answer || ABOUT_A_BOOKING.includes(message.kind))
+                ? ['/reservations', target, 'edit']
+                : null,
         linkLabel:
           message.kind === 'ApprovalRequested'
             ? $localize`:@@inbox.openApprovals:See what waits for approval`
-            : ABOUT_A_BOOKING.includes(message.kind)
-              ? $localize`:@@inbox.openBooking:See the booking`
-              : $localize`:@@inbox.openMeeting:See the meeting`,
+            : message.kind === 'VisitorArrived'
+              ? $localize`:@@inbox.openVisitors:See your visitors`
+              : ABOUT_A_BOOKING.includes(message.kind)
+                ? $localize`:@@inbox.openBooking:See the booking`
+                : $localize`:@@inbox.openMeeting:See the meeting`,
         meeting: found,
         following: message.kind === 'SeriesInvitation',
       };

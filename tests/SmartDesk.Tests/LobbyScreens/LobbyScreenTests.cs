@@ -44,7 +44,7 @@ public sealed class LobbyScreenTests : IDisposable
     private async Task<LobbyDto> LobbyAsync(string? token, string? timeZone = Istanbul)
     {
         await using var context = _database.CreateContext();
-        return await new GetLobbyQueryHandler(context, _links, _clock)
+        return await new GetLobbyQueryHandler(context, _links, new FakeIdentityService(), _clock)
             .Handle(new GetLobbyQuery(token, timeZone), CancellationToken.None);
     }
 

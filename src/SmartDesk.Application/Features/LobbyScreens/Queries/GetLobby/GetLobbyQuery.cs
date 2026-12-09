@@ -24,7 +24,8 @@ public sealed record GetLobbyQuery(string? Token, string? TimeZone = null) : IRe
 // PeopleToday: everyone a booking brings in today, or a meeting they said they'd come to, across
 // the office whatever the screen's floor (ADR-0063 lists them; a screen only counts them).
 // Announcements: the office's news showing now (ADR-0065), newest first, at most
-// MaxAnnouncements, without who posted them.
+// MaxAnnouncements, without who posted them. Welcomes: the visitors who've just arrived and whose
+// hosts asked for them to be greeted (ADR-0069), newest first, on every screen.
 public sealed record LobbyDto(
     string ScreenName,
     string? Location,
@@ -33,9 +34,15 @@ public sealed record LobbyDto(
     int PeopleToday,
     IReadOnlyList<LobbyRoomDto> Rooms,
     IReadOnlyList<LobbyDesksDto> Desks,
-    IReadOnlyList<LobbyAnnouncementDto> Announcements);
+    IReadOnlyList<LobbyAnnouncementDto> Announcements,
+    IReadOnlyList<LobbyWelcomeDto> Welcomes);
 
 public sealed record LobbyAnnouncementDto(Guid Id, string Title, string? Body, AnnouncementTone Tone);
+
+// "Welcome, Ayşe - Lütfi will be right with you": first names only, the visitor's and their
+// host's, the one exception to a lobby's having no names, and one the host asks for. HostName is
+// null when the host's account is gone, or has no name to greet anyone by.
+public sealed record LobbyWelcomeDto(Guid Id, string VisitorName, string? HostName);
 
 // A meeting room, out of use or not, with the rest of today's bookings - at most
 // LobbyScreenRules.MaxBookingsPerRoom - and blocked windows, earliest first.
@@ -62,7 +69,8 @@ public sealed class GetLobbyQueryValidator : AbstractValidator<GetLobbyQuery>
     }
 }
 
-public sealed class GetLobbyQueryHandler(IApplicationDbContext db, IFrontendLinks links, TimeProvider timeProvider)
+public sealed class GetLobbyQueryHandler(
+    IApplicationDbContext db, IFrontendLinks links, IIdentityService identityService, TimeProvider timeProvider)
     : IRequestHandler<GetLobbyQuery, LobbyDto>
 {
     // A screen read from across a room has space for two or three.
@@ -136,6 +144,26 @@ public sealed class GetLobbyQueryHandler(IApplicationDbContext db, IFrontendLink
             .Distinct()
             .ToListAsync(cancellationToken);
 
+        // Visitors who've just arrived, and haven't left again, to greet if their hosts asked
+        // (ADR-0069).
+        var arrivedSince = now - VisitRules.WelcomeFor;
+        var arrivals = await db.Visits
+            .AsNoTracking()
+            .Where(v => v.WelcomeOnLobby && v.ArrivedAt != null && v.ArrivedAt > arrivedSince && v.LeftAt == null)
+            .OrderByDescending(v => v.ArrivedAt)
+            .Take(VisitRules.MaxWelcomes)
+            .Select(v => new { v.Id, v.VisitorName, v.HostUserId })
+            .ToListAsync(cancellationToken);
+        var hosts = arrivals.Count == 0
+            ? new Dictionary<Guid, string>()
+            : await identityService.GetDisplayNamesAsync(arrivals.Select(v => v.HostUserId).Distinct().ToList(), cancellationToken);
+        var welcomes = arrivals
+            .Select(v => new LobbyWelcomeDto(
+                v.Id,
+                VisitRules.FirstName(v.VisitorName) ?? v.VisitorName,
+                VisitRules.FirstName(hosts.GetValueOrDefault(v.HostUserId))))
+            .ToList();
+
         return new LobbyDto(
             screen.Name,
             screen.Location,
@@ -148,6 +176,7 @@ public sealed class GetLobbyQueryHandler(IApplicationDbContext db, IFrontendLink
                 .OrderBy(g => g.Key, StringComparer.Ordinal)
                 .Select(g => new LobbyDesksDto(g.Key, g.Count(d => !d.Taken), g.Count()))
                 .ToList(),
-            announcements);
+            announcements,
+            welcomes);
     }
 }
