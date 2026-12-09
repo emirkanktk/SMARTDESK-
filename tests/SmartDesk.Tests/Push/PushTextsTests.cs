@@ -174,4 +174,30 @@ public sealed class PushTextsTests
         unknown.Title.Should().Be("New sign-in: an unknown browser");
         unknown.Body.Should().StartWith("21 Oct Wed 14:00, with a passkey.");
     }
+
+    // ADR-0069: the message's resource name is the visitor's, its note their company, its times
+    // when they arrived.
+    [Fact]
+    public void A_visitor_arriving_says_who_and_since_when_and_opens_the_visitors()
+    {
+        var arrived = Message(InboxMessageKind.VisitorArrived, senderName: null) with
+        {
+            ResourceName = "Ayşe Yılmaz",
+            Note = "Acme",
+            StartDateTime = Start,
+            EndDateTime = Start,
+        };
+
+        var turkish = Compose(arrived, Turkish);
+        var english = Compose(arrived, English);
+
+        turkish.Title.Should().Be("Ziyaretçiniz geldi");
+        turkish.Body.Should().Be("Ayşe Yılmaz (Acme), 14:00");
+        english.Title.Should().Be("Your visitor is here");
+        english.Body.Should().Be("Ayşe Yılmaz (Acme), 14:00");
+        english.Url.Should().Be(PushTexts.VisitorsUrl);
+        english.Tag.Should().Be($"inbox-{arrived.Id}");
+
+        Compose(arrived with { Note = null }, English).Body.Should().Be("Ayşe Yılmaz, 14:00");
+    }
 }

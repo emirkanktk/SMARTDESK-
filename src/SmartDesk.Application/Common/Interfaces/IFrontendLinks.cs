@@ -38,6 +38,10 @@ public interface IFrontendLinks
     // it never reaches a server or its logs; it's hex, so URL-safe.
     string LobbyScreen(string token);
 
+    // The page a visitor's invitation opens (ADR-0069). As a lobby screen's, the token goes after
+    // '#', so it never reaches a server or its logs; it's hex, so URL-safe.
+    string Visit(Guid visitId, string token);
+
     // Someone's personal calendar feed (ADR-0048), an .ics address: the API's, reached through
     // the app's own address, which passes /api on. The token goes in the query string, which
     // the container's web server leaves out of its log; it's hex, so URL-safe.

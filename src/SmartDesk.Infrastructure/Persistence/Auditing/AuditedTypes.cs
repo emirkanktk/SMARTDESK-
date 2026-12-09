@@ -10,8 +10,9 @@ namespace SmartDesk.Infrastructure.Persistence.Auditing;
 // What the history keeps (ADR-0052): the rows someone may ask "who changed this, and when?"
 // about, each under a name of its own, with the columns worth showing. Left out: bookkeeping a
 // job writes (a reminder sent), personal lists (favourites, places in a waiting list, the inbox,
-// calendar links), a series' own row (each of its bookings is in it), sign-in sessions, and
-// pictures' bytes. A secret is kept only as whether there is one.
+// calendar links), a series' own row (each of its bookings is in it), sign-in sessions,
+// pictures' bytes, and visitors (ADR-0069), whose names go when their visit does and would stay
+// here for good. A secret is kept only as whether there is one.
 internal sealed class AuditedType(
     string name,
     Func<string, bool> audits,

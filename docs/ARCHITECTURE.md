@@ -444,6 +444,14 @@ picker drops seconds and any difference would count as a change.
   `robots.txt` and `sitemap.xml`), on Render with `render.yaml`, PostgreSQL on Neon. Settings
   fill what a free host lacks: `Email:Enabled`, `DemoData:SeedOnStartup`,
   `ForwardedHeaders:TrustAllProxies`; Data Protection's keys live in the database.
+- **Visitors (ADR-0069).** `/visitors` registers a visitor through `VisitService` and shows
+  the invitation's link once, with the share sheet (`navigator.share`), a copy button and
+  `<app-qr-code>`; it lists the user's visitors, and for Admins the day's for everyone
+  (**Reception today**, asked every 30 seconds), and asks again when a `VisitorArrived` message
+  comes in. `/visit/:visitId`, outside the shell and without a user, keeps the token in the
+  address's `#` and sends it in `X-Visit-Token`. On the server, `VisitSteps` is the one place
+  an arrival or a departure is written, so the host is told once however it was said; the lobby's
+  own answer carries the welcomes (`<app-lobby-welcome>`).
 - **The page without an account (ADR-0050).** While nobody is signed in, `visitorGuard` (a
   `canMatch`) gives `/check-in/:resourceId` a page of its own outside the shell, `DoorVisit`. It
   asks `GET /api/door/{id}/visit` with the code in a header through `DoorVisitService`, draws

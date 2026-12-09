@@ -1107,4 +1107,49 @@
   <data name="Passkey_WrongPassword" xml:space="preserve">
     <value>The password is wrong.</value>
   </data>
+  <data name="Entity_Visit" xml:space="preserve">
+    <value>Visit</value>
+  </data>
+  <data name="Visit_NotYours" xml:space="preserve">
+    <value>Only the visitor's host or an Admin can do that.</value>
+  </data>
+  <data name="Visit_InPast" xml:space="preserve">
+    <value>That time has passed: a visit can be registered up to an hour after its time.</value>
+  </data>
+  <data name="Visit_TooFarAhead" xml:space="preserve">
+    <value>A visit can be registered at most {0} days ahead.</value>
+  </data>
+  <data name="Visit_Full" xml:space="preserve">
+    <value>You can have at most {0} visitors still to come. Call a visit off first.</value>
+  </data>
+  <data name="Visit_AlreadyArrived" xml:space="preserve">
+    <value>This visitor has arrived, so the visit can't be called off.</value>
+  </data>
+  <data name="Visit_NotArrived" xml:space="preserve">
+    <value>This visitor hasn't arrived yet.</value>
+  </data>
+  <data name="Visit_TooEarly" xml:space="preserve">
+    <value>It's too early to say you've arrived. Try again closer to the time of your visit.</value>
+  </data>
+  <data name="Visit_TooLate" xml:space="preserve">
+    <value>The time of your visit has passed. Ask at reception, or the person you're visiting.</value>
+  </data>
+  <data name="Error_TooManyInvitationRequests" xml:space="preserve">
+    <value>Too many requests for this invitation in a short time. Wait a minute and try again.</value>
+  </data>
+  <data name="Push_Inbox_VisitorArrived" xml:space="preserve">
+    <value>Your visitor is here</value>
+  </data>
+  <data name="Property_VisitorName" xml:space="preserve">
+    <value>Visitor Name</value>
+  </data>
+  <data name="Property_VisitorCompany" xml:space="preserve">
+    <value>Visitor Company</value>
+  </data>
+  <data name="Property_ExpectedAt" xml:space="preserve">
+    <value>Expected At</value>
+  </data>
+  <data name="Property_Step" xml:space="preserve">
+    <value>Step</value>
+  </data>
 </root>

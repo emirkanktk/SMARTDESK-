@@ -55,7 +55,19 @@ export function inboxHeadline(message: InboxMessage): string {
       return $localize`:@@inbox.bookingDeclined:${sender}:sender: declined your booking`;
     case 'ApprovalLapsed':
       return $localize`:@@inbox.approvalLapsed:Nobody approved your booking before it started, so it lapsed`;
+    // Said by the visitor with their own link, or by an Admin at reception (ADR-0069).
+    case 'VisitorArrived':
+      return message.senderId === null
+        ? $localize`:@@inbox.visitorArrived:Your visitor is here`
+        : $localize`:@@inbox.visitorLetIn:${sender}:sender: let your visitor in`;
   }
+}
+
+/** What the message is about: a meeting's room, or a visitor with their company (ADR-0069). */
+export function messageSubject(message: InboxMessage): string {
+  return message.kind === 'VisitorArrived' && message.note
+    ? `${message.resourceName} (${message.note})`
+    : message.resourceName;
 }
 
 /** "Mon 5 Oct, 10:00-11:00", or with both dates when the meeting runs past midnight. */
@@ -76,6 +88,10 @@ export function meetingWhen(
  * 12 Oct, every Monday until 2 Nov 2026, 10:00-11:00".
  */
 export function messageWhen(message: InboxMessage, locale: string): string {
+  if (message.kind === 'VisitorArrived') {
+    // When they arrived.
+    return formatDate(message.startDateTime, 'EEE d MMM, HH:mm', locale);
+  }
   if (message.kind === 'IssueResolved') {
     // Its times are when the problem was reported and when it was resolved.
     const what = message.issueCategory ? issueCategoryLabel(message.issueCategory) : '';
@@ -95,5 +111,5 @@ export function messageWhen(message: InboxMessage, locale: string): string {
 
 /** The whole message on one line, for a toast or a desktop notification. */
 export function inboxSummary(message: InboxMessage, locale: string): string {
-  return $localize`:@@inbox.summary:${inboxHeadline(message)}:what:: ${message.resourceName}:resource:, ${messageWhen(message, locale)}:when:.`;
+  return $localize`:@@inbox.summary:${inboxHeadline(message)}:what:: ${messageSubject(message)}:resource:, ${messageWhen(message, locale)}:when:.`;
 }

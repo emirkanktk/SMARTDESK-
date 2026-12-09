@@ -30,6 +30,7 @@ public interface IApplicationDbContext
     DbSet<PushSubscription> PushSubscriptions { get; }
     DbSet<LobbyScreen> LobbyScreens { get; }
     DbSet<Announcement> Announcements { get; }
+    DbSet<Visit> Visits { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 

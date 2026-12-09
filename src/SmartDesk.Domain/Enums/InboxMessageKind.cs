@@ -62,4 +62,9 @@ public enum InboxMessageKind
 
     // To whoever asked: nobody approved it before its start, so it lapsed.
     ApprovalLapsed = 17,
+
+    // To a visitor's host (ADR-0069): they've arrived, as they said with their own link or as an
+    // Admin at reception did. The resource name is the visitor's name, the note their company,
+    // the times when they arrived.
+    VisitorArrived = 18,
 }

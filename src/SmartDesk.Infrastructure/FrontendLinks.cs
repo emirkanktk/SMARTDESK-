@@ -44,5 +44,7 @@ public sealed class FrontendLinks(IOptions<AppOptions> options) : IFrontendLinks
 
     public string LobbyScreen(string token) => $"{Base}/lobby#{token}";
 
+    public string Visit(Guid visitId, string token) => $"{Base}/visit/{visitId}#{token}";
+
     public string CalendarFeed(string token) => $"{Base}/api/calendar/feed.ics?token={Uri.EscapeDataString(token)}";
 }

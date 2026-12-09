@@ -75,4 +75,16 @@ public static class ConflictCodes
 
     // Setting up a lobby screen with LobbyScreenRules.MaxScreens set up already (ADR-0064).
     public const string LobbyScreensFull = "lobby-screens-full";
+
+    // Registering one more visitor with VisitRules.MaxUpcomingPerHost still to come (ADR-0069).
+    public const string VisitsFull = "visits-full";
+
+    // Calling off a visit whose visitor has arrived: it happened.
+    public const string VisitArrived = "visit-arrived";
+
+    // A visitor leaving who never arrived.
+    public const string VisitNotArrived = "visit-not-arrived";
+
+    // A visitor's own link saying they've arrived too long before their time, or after it.
+    public const string VisitClosed = "visit-closed";
 }

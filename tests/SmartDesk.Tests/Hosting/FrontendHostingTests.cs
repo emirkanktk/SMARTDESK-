@@ -20,7 +20,8 @@ public class FrontendHostingTests
 
         robots.Should().StartWith("User-agent: *\n");
         robots.Should().Contain("Disallow: /api/\n").And.Contain("Disallow: /door/\n").And.Contain("Disallow: /lobby\n")
-            .And.Contain("Disallow: /check-in/\n").And.Contain("Disallow: /reset-password\n");
+            .And.Contain("Disallow: /check-in/\n").And.Contain("Disallow: /visit/\n")
+            .And.Contain("Disallow: /reset-password\n");
         robots.Should().EndWith($"Sitemap: {Site}/sitemap.xml\n");
     }
 

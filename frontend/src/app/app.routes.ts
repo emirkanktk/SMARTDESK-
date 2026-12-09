@@ -92,6 +92,14 @@ export const routes: Routes = [
     loadComponent: () => import('./features/door-visit/door-visit').then((m) => m.DoorVisit),
   },
   {
+    // A visitor's invitation (ADR-0069), opened on their own phone: no account and no shell. The
+    // link it's opened with carries the visit's own token.
+    path: 'visit/:visitId',
+    title: $localize`:@@title.visit:Your visit · SmartDesk`,
+    loadComponent: () =>
+      import('./features/visit-invitation/visit-invitation').then((m) => m.VisitInvitation),
+  },
+  {
     // Every signed-in screen renders inside the shell. canActivateChild re-checks the
     // session on each navigation, so an expired token is caught before the screen loads.
     path: '',
@@ -144,6 +152,12 @@ export const routes: Routes = [
         path: 'whos-in',
         title: $localize`:@@title.whosIn:Who's in · SmartDesk`,
         loadComponent: () => import('./features/whos-in/whos-in').then((m) => m.WhosIn),
+      },
+      {
+        // Everyone's own visitors, and reception's day for Admins (ADR-0069).
+        path: 'visitors',
+        title: $localize`:@@title.visitors:Visitors · SmartDesk`,
+        loadComponent: () => import('./features/visitors/visitors').then((m) => m.Visitors),
       },
       {
         path: 'reservations/new',

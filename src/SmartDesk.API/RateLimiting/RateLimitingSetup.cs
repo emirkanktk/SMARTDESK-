@@ -46,6 +46,10 @@ public static class RateLimitingSetup
     // twice a minute, and an office's few screens usually share one address.
     public const string LobbyScreenPolicy = "lobby-screen";
 
+    // A visitor's invitation (ADR-0069) is opened without a user too, so it's limited by address:
+    // a visitor opens it a few times, and the visitors on an office's guest network share one.
+    public const string VisitInvitationPolicy = "visit-invitation";
+
     // Identity's lockout (5 failures -> 5 minutes) protects one account at a time; this caps
     // how many sign-in attempts one client can make across all accounts, which is what a
     // password-spraying or credential-stuffing run looks like.
@@ -63,6 +67,7 @@ public static class RateLimitingSetup
         var calendarFeedPermitsPerMinute = configuration.GetValue("RateLimiting:CalendarFeedPermitsPerMinute", 120);
         var pushTestPermitsPerMinute = configuration.GetValue("RateLimiting:PushTestPermitsPerMinute", 5);
         var lobbyScreenPermitsPerMinute = configuration.GetValue("RateLimiting:LobbyScreenPermitsPerMinute", 120);
+        var visitInvitationPermitsPerMinute = configuration.GetValue("RateLimiting:VisitInvitationPermitsPerMinute", 120);
 
         services.AddRateLimiter(options =>
         {
@@ -151,6 +156,15 @@ public static class RateLimitingSetup
                     QueueLimit = 0,
                 }));
 
+            options.AddPolicy(VisitInvitationPolicy, httpContext => RateLimitPartition.GetFixedWindowLimiter(
+                httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                _ => new FixedWindowRateLimiterOptions
+                {
+                    PermitLimit = visitInvitationPermitsPerMinute,
+                    Window = TimeSpan.FromMinutes(1),
+                    QueueLimit = 0,
+                }));
+
             // Same ProblemDetails shape as every other error, plus Retry-After.
             options.OnRejected = async (context, cancellationToken) =>
             {
@@ -175,6 +189,7 @@ public static class RateLimitingSetup
                                 CheckInPolicy => Messages.Error_TooManyCheckIns,
                                 DoorScreenPolicy => Messages.Error_TooManyDoorScreenRequests,
                                 LobbyScreenPolicy => Messages.Error_TooManyLobbyScreenRequests,
+                                VisitInvitationPolicy => Messages.Error_TooManyInvitationRequests,
                                 DoorPagePolicy => Messages.Error_TooManyDoorPageRequests,
                                 IssueReportPolicy => Messages.Error_TooManyIssueReports,
                                 CalendarFeedPolicy => Messages.Error_TooManyCalendarFeedRequests,

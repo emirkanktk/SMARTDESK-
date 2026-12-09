@@ -24,6 +24,9 @@ export const INBOX_MESSAGE_KINDS = [
   'BookingApproved',
   'BookingDeclined',
   'ApprovalLapsed',
+  // A visitor of the reader's arrived (ADR-0069): the resource name is theirs, the note their
+  // company, the times when they arrived.
+  'VisitorArrived',
 ] as const;
 export type InboxMessageKind = (typeof INBOX_MESSAGE_KINDS)[number];
 

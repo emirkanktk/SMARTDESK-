@@ -620,6 +620,30 @@ plan by the lift.
   counts; drawn by the dataviz method - thin columns, numbers on their caps, a table to read
   instead (ADR-0067).
 
+### 38. A visitor at the door
+
+- As Ayşe: **Visitors**. Name "Deniz Kaya", company "Acme", leave the time (the next half
+  hour), a note "Ask for me at the front desk.", tick **Welcome them on the lobby screens**, and
+  **Register and get the invitation**.
+- The invitation is shown once: on a phone, **Share** opens its share sheet - a message, a chat,
+  an email; on the laptop, **Copy link**, or scan the QR code with the phone.
+- On the phone, not signed in: "Hello, Deniz Kaya", "Ayşe Yılmaz is expecting you", the time and
+  the note. Tap **I'm here**: "Welcome! Ayşe Yılmaz knows you're here, since 10:21."
+- On the laptop, Ayşe hears at once: a toast, "Your visitor is here: Deniz Kaya (Acme)", and the
+  row turns to **Here since 10:21**; with notifications on, her phone says so too, and tapping
+  it opens **Visitors**.
+- With the lobby screen of step 34 open: within half a minute, "Welcome, Deniz! Ayşe will be
+  right with you." in big type, for ten minutes. First names only.
+- On the phone, **I'm leaving**: "Goodbye, and thank you for coming." The welcome goes from the
+  lobby, and Ayşe's row says **Left at**.
+- As the admin: **Visitors** > **Reception today** lists everyone's visitors today, with whose
+  guest each is. **Arrived** lets in a visitor without a phone, and their host's inbox says
+  "System Admin let your visitor in".
+- Point out: the visitor needs no account and no app, only the link; it proves itself with a
+  token of its own, kept only as a hash, and opens nothing but that visit; the host is told
+  once, however the arrival was said; and the visitor's name goes a month after their day, kept
+  out of the history (ADR-0069).
+
 ## Talking points
 
 - **Structure:** standalone components and signals, one folder per screen, typed API clients in

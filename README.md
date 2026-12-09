@@ -112,6 +112,13 @@ Docs: [Architecture](docs/ARCHITECTURE.md) Â· [Data model](docs/DATA_MODEL.md) Â
   news or a heads-up - and runs along the top of the lobby screens, until its last day. It can go
   to the phones with notifications on too, and each person can hide it for themselves. The Admin
   sees it as it will show while writing it ([ADR-0065](docs/DECISIONS.md)).
+- **Visitors** - someone coming to see you? Register them with when they're due and send them
+  their invitation: shared from the phone, copied, or scanned off the screen. They open it on
+  their phone with no account and tap **I'm here** at the door, and you're told at once, in the
+  inbox and on your phones. Asked to, the lobby screens welcome them by first name for ten
+  minutes. Admins see the day's visitors for the whole office at reception and can let them in;
+  visits go a month after their day, the visitor's name with them
+  ([ADR-0069](docs/DECISIONS.md)).
 - **Reporting a problem at the door** - the QR code at a resource's door also opens a way to
   report a problem with it: what it's about, a few words, a photo from the phone's camera, and
   whether it can't be used meanwhile. The page lists the problems already reported and not fixed
@@ -483,6 +490,7 @@ Full shapes, rules and error codes: [`docs/API_CONTRACTS.md`](docs/API_CONTRACTS
 | Door page | `GET /api/door/{id}/visit`, `POST /api/door/{id}/check-in`, `POST /api/door/{id}/issues` (the QR code's code, no user) (ADR-0050) |
 | Lobby screens | `GET`/`POST /api/lobby-screens`, `DELETE /api/lobby-screens/{id}` (Admin); `GET /api/lobby` (the screen's token, no user) (ADR-0064) |
 | Announcements | `GET /api/announcements`; `GET /api/announcements/all`, `POST /api/announcements`, `DELETE /api/announcements/{id}` (Admin) (ADR-0065) |
+| Visitors | `GET /api/visits/mine`, `POST /api/visits`, `POST /api/visits/{id}/link`, `POST /api/visits/{id}/arrived`, `POST /api/visits/{id}/left`, `DELETE /api/visits/{id}`; `GET /api/visits?date=&timeZone=` (Admin); `GET /api/visits/{id}/invitation`, `POST /api/visits/{id}/invitation/arrived`, `POST /api/visits/{id}/invitation/left` (the link's token, no user) (ADR-0069) |
 | Meetings | `GET /api/reservations/invitees`, `GET /api/reservations/invited`, `POST /api/reservations/{id}/response` (ADR-0032) |
 | Inbox | `GET /api/inbox`, `GET /api/inbox/unread-count`, `POST /api/inbox/{id}/read`, `POST /api/inbox/read-all` |
 | Dashboard | `GET /api/dashboard?timeZone=Europe/Istanbul` |

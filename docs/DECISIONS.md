@@ -2479,3 +2479,66 @@ new tables.
     it.
   - Unless the repository is connected to the Render account, a new commit deploys when asked
     (Manual Deploy).
+
+## ADR-0069: Visitors, told to their host the moment they arrive, from their own phone
+
+**Decision:**
+- Everyone registers their own visitors on `/visitors`: a name (100 characters at most), maybe
+  a company (100) and a note for the visitor (500, its lines kept), when they're expected - from
+  an hour ago, for someone who turned up unannounced, to 90 days on - and whether the lobby
+  screens should welcome them (`Visits`, migration `AddVisits`). 50 at most still to come for
+  one host.
+- Each visit proves itself with a token of its own, as a lobby screen does (ADR-0064): 32 random
+  bytes in its link, `/visit/<id>#<token>`, after `#` so no server logs it, shown once and kept
+  only as its SHA-256. The page offers it three ways: **Share**, the phone's own share sheet;
+  **Copy link**; and a QR code for a visitor standing beside the host. **New link** makes
+  another, and the old one stops working.
+- The visitor opens the link on their phone with no account: `/visit/:id`, outside the shell,
+  shows their name, whose guest they are, when, the host's note, and **I'm here**, from two
+  hours before their time until twelve hours after it; outside that, the visit alone, with when
+  they can say so. `GET /api/visits/{id}/invitation`, `POST .../invitation/arrived` and
+  `.../invitation/left`, with the token in `X-Visit-Token` and no user. A token that isn't the
+  visit's is a 404, as for no visit. Limited by address, 120 a minute. The token stays in the
+  address, so the link opens the visit again, to say they're leaving.
+- Their host, or an Admin at reception, can also say a visitor arrived or left
+  (`POST /api/visits/{id}/arrived`, `.../left`), at any time. Admins see everyone's visitors on
+  a day, with their hosts, under **Reception today** (`GET /api/visits?date=&timeZone=`), asked
+  again every 30 seconds.
+- The first arrival, however it's said, tells the host: an inbox message, `VisitorArrived`, with
+  the visitor's name and company and when they came - live, as a toast, and on their phones
+  (ADR-0056): "Your visitor is here", opening `/visitors`. From nobody when the visitor said so,
+  from the Admin who let them in, and none when the host said so themselves. Saying it again
+  changes nothing and tells nobody: the arrival is written only where there was none
+  (`ArrivedAt IS NULL`), in the same transaction as the message.
+- When the host asked for it, every lobby screen welcomes the visitor for ten minutes after they
+  arrive, until they leave: "Welcome, Deniz! Ayşe will be right with you." First names only,
+  three at most, the newest first, in the lobby's own answer.
+- A visit not yet arrived can be called off; one arrived stays. Visits go 30 days after their
+  time, and the visitor's name with them (`ForgetOldVisitsCommand`, hourly, from
+  `VisitCleanupWorker`; `Visits:IntervalSeconds`). The history (ADR-0052) doesn't keep them.
+  `robots.txt` keeps search engines off `/visit/`.
+
+**Why:**
+- A visitor waits at the front desk while their host doesn't know they're there. Telling the
+  host the moment they arrive is what a receptionist is for; the phone in the visitor's pocket
+  can do it in an office without one.
+- A link, not an account: a visitor comes once, and nobody makes an account for that. The token
+  can do nothing but show that visit and say they're here or gone.
+- Shared, not emailed: email is off on the free cloud (ADR-0068), and the host knows how they
+  talk to their visitor - a message, a chat, an email of their own. The share sheet reaches
+  all of them.
+- A window for arriving: early, or caught in no traffic, the visitor can say so; a link found
+  weeks later can't call anyone down.
+- First names on the lobby screen, and only when asked: a lobby is a public place (ADR-0064),
+  but the visitor is the one standing in it, and their first name and their host's are what a
+  receptionist would say aloud.
+- Not in the history, and gone after a month: visitors aren't the office's people, and the
+  office has no need to keep their names.
+- **Rejected:** a kiosk at the entrance, with badges printed and forms signed - a visitor
+  management product's work - and invitations by email, off on the free cloud and reaching fewer
+  people than the share sheet.
+- **Trade-offs:**
+  - Anyone with the link can say the visitor is here, within the window: the link is as safe as
+    wherever the host sent it.
+  - The welcome reaches a lobby screen within half a minute, at its next ask.
+  - A visitor's name is kept for a month after their visit, seen by their host and the Admins.

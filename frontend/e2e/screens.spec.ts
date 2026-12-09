@@ -21,6 +21,9 @@ const PUBLIC: Screen[] = [
   { path: '/reset-password' },
 ];
 
+/** The visitors the screens register, called off afterwards (ADR-0069). */
+const SCREENS_VISITOR = 'E2E screens visitor';
+
 const ADMIN: Screen[] = [
   { path: '/dashboard' },
   { path: '/resources' },
@@ -45,6 +48,22 @@ const ADMIN: Screen[] = [
   { path: '/reservations/new' },
   { path: '/reservations/mine' },
   { path: '/inbox' },
+  { path: '/visitors' },
+  {
+    path: '/visitors',
+    act: async (page) => {
+      await page.locator('#visitor-name').fill(SCREENS_VISITOR);
+      await page.locator('form button[type=submit]').click();
+      await expect(page.locator('.invitation')).toBeVisible();
+    },
+  },
+  {
+    path: '/visitors',
+    act: async (page) => {
+      await page.locator('#tab-reception').click();
+      await expect(page.locator('#visitors-panel').locator('.visits, .empty')).toBeVisible();
+    },
+  },
   { path: '/admin' },
   { path: '/admin/users' },
   { path: '/admin/reports' },
@@ -73,6 +92,33 @@ const MANAGER: Screen[] = [
 ];
 
 const PHONE = { width: 390, height: 844 };
+
+/** A visitor of the admin's, expected now, and the path of their invitation (ADR-0069). */
+async function visitor(admin: APIRequestContext): Promise<{ path: string }> {
+  const created = await admin.post('visits', {
+    data: {
+      visitorName: SCREENS_VISITOR,
+      visitorCompany: 'E2E',
+      expectedAt: new Date().toISOString(),
+      note: 'Checked with axe, in both themes.',
+      welcomeOnLobby: false,
+    },
+  });
+  expect(created.status(), 'register a visitor').toBe(201);
+  const { link } = (await created.json()) as { link: string };
+  return { path: link.replace(/^https?:\/\/[^/]+/, '') };
+}
+
+/** Calls off the visitors the screens registered. */
+async function callOffVisitors(admin: APIRequestContext): Promise<void> {
+  const mine = (await (await admin.get('visits/mine')).json()) as {
+    id: string;
+    visitorName: string;
+  }[];
+  for (const visit of mine.filter((v) => v.visitorName === SCREENS_VISITOR)) {
+    await admin.delete(`visits/${visit.id}`);
+  }
+}
 
 /**
  * A room of its own that asks for check-in, and the path its QR code opens: the page without an
@@ -151,14 +197,16 @@ for (const theme of ['light', 'dark'] as const) {
   test.describe(`${theme} theme`, () => {
     test('the public pages', async ({ browser, admin }) => {
       const room = await roomWithCode(admin);
+      const invitation = await visitor(admin);
       const context = await browser.newContext();
       const page = await context.newPage();
       await useTheme(page, theme);
       try {
-        await check(page, [...PUBLIC, { path: room.path }]);
+        await check(page, [...PUBLIC, { path: room.path }, invitation]);
       } finally {
         await context.close();
         await retire(admin, room.id);
+        await callOffVisitors(admin);
       }
     });
 
@@ -177,12 +225,15 @@ for (const theme of ['light', 'dark'] as const) {
       });
       expect(posted.status(), 'post an announcement').toBe(201);
       const { id } = (await posted.json()) as { id: string };
+      // And one visitor expected, so the visitors' lists have a row (ADR-0069).
+      await visitor(admin);
       const page = await open('admin', 'tr');
       await useTheme(page, theme);
       try {
         await check(page, ADMIN);
       } finally {
         await admin.delete(`announcements/${id}`);
+        await callOffVisitors(admin);
       }
     });
 

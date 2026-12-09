@@ -58,6 +58,7 @@ function lobby(overrides: Partial<LobbyData> = {}): LobbyData {
       { location: '5th Floor', free: 0, total: 8 },
     ],
     announcements: [],
+    welcomes: [],
     ...overrides,
   };
 }
@@ -236,6 +237,34 @@ describe('Lobby', () => {
     get.mockReturnValue(of(lobby()));
     await render();
     expect(element.querySelector('app-lobby-news')).toBeNull();
+  });
+
+  it('greets the visitors who have just arrived by first name, and nobody otherwise', async () => {
+    localStorage.setItem('smartdesk_lobby', TOKEN);
+    get.mockReturnValue(
+      of(
+        lobby({
+          welcomes: [
+            { id: 'visit-1', visitorName: 'Ayşe', hostName: 'Lütfi' },
+            { id: 'visit-2', visitorName: 'Mert', hostName: null },
+          ],
+        }),
+      ),
+    );
+    await render();
+
+    const welcomes = [...element.querySelectorAll('app-lobby-welcome .welcome')];
+    // The greeting and the host's line are lines of their own.
+    expect(
+      welcomes.map((welcome) =>
+        [...welcome.querySelectorAll('.welcome-text > span')].map((line) => text(line)).join(' '),
+      ),
+    ).toEqual(['Welcome, Ayşe! Lütfi will be right with you.', 'Welcome, Mert!']);
+
+    fixture.destroy();
+    get.mockReturnValue(of(lobby()));
+    await render();
+    expect(element.querySelector('app-lobby-welcome')).toBeNull();
   });
 
   it('forgets a token whose screen was taken down, and says so', async () => {
