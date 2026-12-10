@@ -378,6 +378,7 @@ public class SmartDeskDbContext(DbContextOptions<SmartDeskDbContext> options)
         builder.Entity<InboxMessage>(entity =>
         {
             entity.Property(e => e.ResourceName).IsRequired().HasMaxLength(200);
+            entity.Property(e => e.FormerResourceName).HasMaxLength(200);
             entity.Property(e => e.Note).HasMaxLength(500);
             entity.Property(e => e.Reason).HasMaxLength(500);
             entity.HasOne<Reservation>()
@@ -446,6 +447,19 @@ public class SmartDeskDbContext(DbContextOptions<SmartDeskDbContext> options)
         {
             await Database.ExecuteSqlAsync(
                 $"SELECT 1 FROM \"Resources\" WHERE \"Id\" = {resourceId} FOR UPDATE", cancellationToken);
+        }
+    }
+
+    public async Task LockResourcesForBookingAsync(IReadOnlyCollection<Guid> resourceIds, CancellationToken cancellationToken = default)
+    {
+        // The same row locks as above, taken by one statement in the order of their ids:
+        // PostgreSQL sorts the rows first and locks them as they come out, so two of these can't
+        // each hold a resource the other waits for (ADR-0070).
+        if (Database.IsNpgsql() && resourceIds.Count > 0)
+        {
+            var ids = resourceIds.Distinct().ToArray();
+            await Database.ExecuteSqlAsync(
+                $"SELECT 1 FROM \"Resources\" WHERE \"Id\" = ANY({ids}) ORDER BY \"Id\" FOR UPDATE", cancellationToken);
         }
     }
 

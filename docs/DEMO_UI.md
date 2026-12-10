@@ -147,15 +147,17 @@ browser, with two windows side by side so the audience sees changes arrive live.
   Turkish and download again: the sheets and headings are Turkish too, and the numbers are
   numbers Excel can sort and sum (ADR-0045).
 - **Blocked windows**, in the Admin page's header: Desk 3-01, keep the suggested times - they
-  overlap Ayşe's desk booking from step 6 - reason "Desk repair" → **Block**. It's refused: "1
-  confirmed reservation(s) on Desk 3-01 overlap this window. Cancel or move them first." Point
-  out: a block never cancels anyone's booking behind their back (ADR-0015).
-- **See the reservations then** opens the Admin overview for that day, filtered to desks.
-  **Cancel** Ayşe's Desk 3-01 booking - the confirmation and the toast name whose it is, and her
-  My reservations updates live.
-- Back in **Blocked windows**, the same block again → **Block** goes through and it's listed. In
-  Ayşe's window, booking Desk 3-01 inside it says "Desk 3-01 is blocked for part of that time:
-  Desk repair", Availability leaves the desk out, and the Calendar draws the block hatched.
+  overlap Ayşe's desk booking from step 6 - reason "Desk repair". Before anything is saved, her
+  booking is listed under the form with where it goes: the free desk most like it, on the same
+  floor, with a few others to choose from and **Cancel it** (ADR-0070).
+- Keep it → **Block**. The toast says one booking moved; Ayşe's My reservations shows the new
+  desk at once, and her inbox says a resource was closed, "Desk 3-01 → Desk 3-02" (or whichever
+  desk it went to), and why. Point out: a block never takes anyone's booking behind their back -
+  it moves where the admin saw it would, or is cancelled only when they choose so, and its
+  people are told either way (ADR-0015, ADR-0038, ADR-0070).
+- The block is listed. In Ayşe's window, booking Desk 3-01 inside it says "Desk 3-01 is blocked
+  for part of that time: Desk repair", Availability leaves the desk out, and the Calendar draws
+  the block hatched.
 
 ### 8. Accounts and teams
 
@@ -337,9 +339,11 @@ window does.
   report is on top, marked as unusable, with its photo.
 - As Ayşe, open the same code: the problem is listed, and choosing **Screen or TV** says it's
   already reported instead of sending it again.
-- Back as the admin: **Take it out of use** → **the end of today**. It says first how many
-  bookings that cancels → **Close it**. The Calendar shows the window blocked with the problem
-  as its reason, and everyone who had a booking in it has a message in their inbox saying why.
+- Back as the admin: **Take it out of use** → **the end of today**. It lists first the bookings
+  in that time and where each goes - a free room like it, or cancelled when there's none, or
+  when the admin picks **Cancel it** → **Close it**. The Calendar shows the window blocked with
+  the problem as its reason, and everyone who had a booking in it has a message in their inbox
+  saying where it went, or that it was cancelled, and why.
 - **Mark resolved**: Mehmet's inbox says the problem he reported is resolved, and the screen asks
   whether to open Board Room again → **OK**.
 - Point out: one report per problem (the same kind on the same resource while it isn't fixed,

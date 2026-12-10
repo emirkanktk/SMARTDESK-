@@ -364,6 +364,10 @@ namespace SmartDesk.Infrastructure.Persistence.Migrations
                     b.Property<DateTime>("EndDateTime")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<string>("FormerResourceName")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
                     b.Property<int?>("IssueCategory")
                         .HasColumnType("integer");
 

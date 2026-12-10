@@ -24,10 +24,63 @@ export interface CreateResourceBlockRequest {
   endDateTime: string;
   reason: string;
   /**
-   * The Confirmed bookings in the window are cancelled with it, and their people told why
-   * (ADR-0038). Without it, they're a 409 to deal with first.
+   * Bookings in the window that move to another resource of the kind, and where (ADR-0070), as
+   * the plan offered them; their people are told where and why.
+   */
+  moves?: BookingMove[];
+  /**
+   * The rest of the Confirmed bookings in the window are cancelled with it, and their people
+   * told why (ADR-0038). Without it, they're a 409 to deal with first.
    */
   cancelReservations?: boolean;
+}
+
+/** A booking a block moves, and the resource it goes to (ADR-0070). */
+export interface BookingMove {
+  reservationId: string;
+  resourceId: string;
+}
+
+/** Query for `GET /api/resource-blocks/plan`: the window a resource would be closed for. */
+export interface ClosurePlanQuery {
+  resourceId: string;
+  startDateTime: string;
+  endDateTime: string;
+}
+
+/** What closing a resource for a window would do to its bookings (ADR-0070), earliest first. */
+export interface ClosurePlan {
+  bookings: PlannedBooking[];
+}
+
+/**
+ * A booking in the window. `moveTo` is where it goes unless another of `options` is chosen;
+ * null when there's nowhere, or when it's under way: then it's cancelled with the block.
+ */
+export interface PlannedBooking {
+  reservationId: string;
+  userId: string;
+  /** "Ayşe Yılmaz"; null when the account is gone. */
+  userDisplayName: string | null;
+  startDateTime: string;
+  endDateTime: string;
+  status: 'Confirmed' | 'Pending';
+  note: string | null;
+  /** The owner and everyone invited. */
+  people: number;
+  underWay: boolean;
+  moveTo: string | null;
+  /** The places it could go, best first. */
+  options: MoveOption[];
+}
+
+/** A place a booking could move to, and which of the closed resource's features it hasn't. */
+export interface MoveOption {
+  id: string;
+  name: string;
+  capacity: number;
+  location: string;
+  missingFeatures: string[];
 }
 
 // Validation limits enforced by the API; the form mirrors them for fast feedback.

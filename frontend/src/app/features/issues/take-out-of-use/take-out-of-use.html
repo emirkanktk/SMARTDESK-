@@ -42,40 +42,21 @@
     }
   </div>
 
-  <p class="impact" role="status">
-    @if (endText(); as until) {
-      @if (affected() === null) {
-        <ng-container i18n="@@takeOutOfUse.counting"
-          >Closed until {{ until }}. Looking for bookings in that time…</ng-container
-        >
-      } @else if (affected() === 0) {
-        <ng-container i18n="@@takeOutOfUse.noBookings"
-          >Closed until {{ until }}. Nobody has booked it in that time.</ng-container
-        >
-      } @else if (affected() === 1) {
-        <ng-container i18n="@@takeOutOfUse.oneBooking"
-          >Closed until {{ until }}. 1 booking in that time is cancelled, and everyone on it is told
-          why.</ng-container
-        >
-      } @else {
-        <ng-container i18n="@@takeOutOfUse.bookings"
-          >Closed until {{ until }}. {{ affected() }} bookings in that time are cancelled, and
-          everyone on them is told why.</ng-container
-        >
-      }
-    } @else {
-      <ng-container i18n="@@takeOutOfUse.chooseEnd"
-        >Choose a time after now, at most {{ maxDays }} days ahead.</ng-container
-      >
-    }
-  </p>
+  @if (endText(); as until) {
+    <p class="impact" i18n="@@takeOutOfUse.closedUntil">Closed until {{ until }}.</p>
+    <app-closure-bookings [resourceId]="issue().resourceId" [start]="'now'" [end]="end()" />
+  } @else {
+    <p class="impact" role="status" i18n="@@takeOutOfUse.chooseEnd">
+      Choose a time after now, at most {{ maxDays }} days ahead.
+    </p>
+  }
 
   @if (error(); as message) {
     <div class="alert-error" role="alert">{{ message }}</div>
   }
 
   <div class="actions">
-    <button type="submit" class="btn btn-primary" [disabled]="saving() || !end()">
+    <button type="submit" class="btn btn-primary" [disabled]="saving() || !end() || planning()">
       @if (saving()) {
         <ng-container i18n="@@takeOutOfUse.closing">Closing…</ng-container>
       } @else {

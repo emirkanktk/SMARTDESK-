@@ -3,6 +3,8 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import {
+  ClosurePlan,
+  ClosurePlanQuery,
   CreateResourceBlockRequest,
   ResourceBlock,
   ResourceBlockQuery,
@@ -23,8 +25,21 @@ export class ResourceBlockService {
   }
 
   /**
+   * What closing a resource for a window would do to its bookings, and where each could move
+   * (ADR-0070). Admin, or the Manager of the one team the resource belongs to.
+   */
+  plan(query: ClosurePlanQuery): Observable<ClosurePlan> {
+    const params = new HttpParams()
+      .set('resourceId', query.resourceId)
+      .set('startDateTime', query.startDateTime)
+      .set('endDateTime', query.endDateTime);
+    return this.http.get<ClosurePlan>(`${this.baseUrl}/plan`, { params });
+  }
+
+  /**
    * Admin only. 409 when another block or a Confirmed reservation overlaps the window - its
-   * detail is written to be shown as-is.
+   * detail is written to be shown as-is - or when a booking can't move where it was asked to
+   * any more (`block-move-unavailable`): look at the plan again.
    */
   create(request: CreateResourceBlockRequest): Observable<ResourceBlock> {
     return this.http.post<ResourceBlock>(this.baseUrl, request);

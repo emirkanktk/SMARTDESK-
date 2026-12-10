@@ -141,6 +141,15 @@
   <data name="Blocks_MaxDuration" xml:space="preserve">
     <value>Bir kapatma en fazla {0} gün sürebilir.</value>
   </data>
+  <data name="Blocks_MoveToClosed" xml:space="preserve">
+    <value>Bir rezervasyon kapatılan kaynağa taşınamaz.</value>
+  </data>
+  <data name="Blocks_MoveTwice" xml:space="preserve">
+    <value>Bir rezervasyon yalnızca bir yere taşınabilir.</value>
+  </data>
+  <data name="Blocks_MoveUnavailable" xml:space="preserve">
+    <value>Bir rezervasyon artık {0} kaynağına taşınamıyor: orası dolu ya da bu rezervasyona uygun değil. Rezervasyonların şimdi nereye gideceğine bakıp yeniden deneyin.</value>
+  </data>
   <data name="Blocks_OverlapsBlock" xml:space="preserve">
     <value>{0} bu sürenin bir kısmında zaten kapalı.</value>
   </data>
@@ -149,6 +158,9 @@
   </data>
   <data name="Blocks_StartInPast" xml:space="preserve">
     <value>Kapatma geçmişte başlayamaz.</value>
+  </data>
+  <data name="Blocks_TooManyMoves" xml:space="preserve">
+    <value>Bir kapatma en fazla {0} rezervasyonu taşıyabilir.</value>
   </data>
   <data name="Booking_Blocked" xml:space="preserve">
     <value>{0} bu sürenin bir kısmında kapalı: {1}</value>
@@ -995,6 +1007,9 @@
   </data>
   <data name="Push_Inbox_CancelledByBlock" xml:space="preserve">
     <value>{0} bir kaynağı kapattı; dahil olduğunuz bir rezervasyon iptal edildi</value>
+  </data>
+  <data name="Push_Inbox_MovedByBlock" xml:space="preserve">
+    <value>{0} bir kaynağı kapattı; dahil olduğunuz bir rezervasyon taşındı</value>
   </data>
   <data name="Push_Inbox_IssueResolved" xml:space="preserve">
     <value>Bildirdiğiniz sorun çözüldü</value>

@@ -42,6 +42,9 @@ export function inboxHeadline(message: InboxMessage): string {
     // Its resource was closed for that time, e.g. while a problem is fixed (ADR-0038).
     case 'CancelledByBlock':
       return $localize`:@@inbox.cancelledByBlock:${sender}:sender: closed a resource, so a booking you're on was cancelled`;
+    // Or it moved to a free place like it instead (ADR-0070).
+    case 'MovedByBlock':
+      return $localize`:@@inbox.movedByBlock:${sender}:sender: closed a resource, so a booking you're on moved`;
     // What the reader was waiting for freed up, and it's theirs now (ADR-0043).
     case 'WaitlistBooked':
       return $localize`:@@inbox.waitlistBooked:A time you were waiting for freed up, and it's booked for you`;
@@ -63,10 +66,16 @@ export function inboxHeadline(message: InboxMessage): string {
   }
 }
 
-/** What the message is about: a meeting's room, or a visitor with their company (ADR-0069). */
+/**
+ * What the message is about: a meeting's room, a visitor with their company (ADR-0069), or
+ * where a booking moved from and to (ADR-0070).
+ */
 export function messageSubject(message: InboxMessage): string {
-  return message.kind === 'VisitorArrived' && message.note
-    ? `${message.resourceName} (${message.note})`
+  if (message.kind === 'VisitorArrived' && message.note) {
+    return `${message.resourceName} (${message.note})`;
+  }
+  return message.kind === 'MovedByBlock' && message.formerResourceName
+    ? `${message.formerResourceName} → ${message.resourceName}`
     : message.resourceName;
 }
 

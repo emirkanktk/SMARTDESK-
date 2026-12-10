@@ -452,6 +452,14 @@ picker drops seconds and any difference would count as a change.
   address's `#` and sends it in `X-Visit-Token`. On the server, `VisitSteps` is the one place
   an arrival or a departure is written, so the host is told once however it was said; the lobby's
   own answer carries the welcomes (`<app-lobby-welcome>`).
+- **Moving a closed resource's bookings (ADR-0070).** Both closing screens - taking a resource
+  out of use from a problem report and Blocked windows - put `<app-closure-bookings>` under
+  their form. It asks `GET /api/resource-blocks/plan` a quarter of a second after the resource
+  or the window stops changing, keeps each row's choice when it plans again while that place is
+  still offered, and gives the form `choice()`, the `moves` and the count to cancel, null while
+  a plan is on its way. On the server, `BookingMoves` is the one rule for where a booking may go,
+  used by the plan and again by the block's save under its locks; `LockResourcesForBookingAsync`
+  locks the closed resource and the places together, in the order of their ids.
 - **The page without an account (ADR-0050).** While nobody is signed in, `visitorGuard` (a
   `canMatch`) gives `/check-in/:resourceId` a page of its own outside the shell, `DoorVisit`. It
   asks `GET /api/door/{id}/visit` with the code in a header through `DoorVisitService`, draws
@@ -554,10 +562,11 @@ another way, the reason is here too.
 4. **Bookings that repeat.** A series is a rule, and each date a reservation of its own
    (`ReservationSeries`, `RecurrenceRules`), shown before it's booked. *Why:* one date can be
    moved, checked in or cancelled alone, with every rule a booking has (ADR-0035).
-5. **Rules and maintenance.** Blocked windows, which can take their window's bookings with them
-   when asked; and the rules an Admin sets for each kind of resource and the office's hours,
-   applied by `BookingPolicy` (`/admin/rules`). *Why:* one policy that every way of booking
-   asks, rather than the same checks spread over the handlers (ADR-0015, ADR-0038, ADR-0046).
+5. **Rules and maintenance.** Blocked windows, which move their window's bookings to places
+   like them, or cancel them, when asked; and the rules an Admin sets for each kind of resource
+   and the office's hours, applied by `BookingPolicy` (`/admin/rules`). *Why:* one policy that
+   every way of booking asks, rather than the same checks spread over the handlers (ADR-0015,
+   ADR-0038, ADR-0046, ADR-0070).
 6. **Suggestions and a waiting list.** A clash comes back with the nearest free times and other
    resources free then; a freed time is booked for whoever waited for it first. *Why:* both work
    around the handlers - a pipeline behavior after a failed booking, an interceptor and a

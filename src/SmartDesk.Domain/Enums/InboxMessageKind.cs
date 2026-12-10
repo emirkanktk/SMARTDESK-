@@ -67,4 +67,10 @@ public enum InboxMessageKind
     // Admin at reception did. The resource name is the visitor's name, the note their company,
     // the times when they arrived.
     VisitorArrived = 18,
+
+    // To a booking's owner and everyone invited: its resource was closed for that time
+    // (ADR-0038), so it moved to another one of its kind instead of being cancelled (ADR-0070).
+    // The resource name is where it is now, FormerResourceName where it was, the reason the
+    // block's.
+    MovedByBlock = 19,
 }

@@ -45,9 +45,15 @@ public interface IApplicationDbContext
     // (ADR-0011). Bookings of different resources don't wait on each other.
     Task LockResourceForBookingAsync(Guid resourceId, CancellationToken cancellationToken = default);
 
+    // The same lock on several resources at once, taken in the order of their ids, for a
+    // transaction that books more than one: a block whose bookings move to other resources
+    // (ADR-0070). Two such transactions then can't each wait for a resource the other holds.
+    Task LockResourcesForBookingAsync(IReadOnlyCollection<Guid> resourceIds, CancellationToken cancellationToken = default);
+
     // Must run inside a transaction. Locks one reservation until that transaction ends, so an
-    // update and a cancel of the same reservation can't interleave. A transaction takes at
-    // most this lock and then one resource lock, always in that order, so locks can't cycle.
+    // update and a cancel of the same reservation can't interleave. A transaction takes these
+    // locks first and its resource locks after them - one resource, or several at once in the
+    // order of their ids - so locks can't cycle.
     Task LockReservationAsync(Guid reservationId, CancellationToken cancellationToken = default);
 
     // Must run inside a transaction. Locks one person's bookings until that transaction ends,

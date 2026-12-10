@@ -127,6 +127,7 @@ public static class PushTexts
             InboxMessageKind.SeriesDeclined => T(culture, nameof(Messages.Push_Inbox_SeriesDeclined), sender),
             InboxMessageKind.IssueResolved => T(culture, nameof(Messages.Push_Inbox_IssueResolved)),
             InboxMessageKind.CancelledByBlock => T(culture, nameof(Messages.Push_Inbox_CancelledByBlock), sender),
+            InboxMessageKind.MovedByBlock => T(culture, nameof(Messages.Push_Inbox_MovedByBlock), sender),
             InboxMessageKind.WaitlistBooked => T(culture, nameof(Messages.Push_Inbox_WaitlistBooked)),
             InboxMessageKind.ApprovalRequested => T(culture, nameof(Messages.Push_Inbox_ApprovalRequested), sender),
             InboxMessageKind.BookingApproved => T(culture, nameof(Messages.Push_Inbox_BookingApproved), sender),
@@ -175,13 +176,19 @@ public static class PushTexts
 
         // Why someone can't come, why it was declined, why the resource was closed.
         var reason = message.Kind is InboxMessageKind.MeetingDeclined or InboxMessageKind.SeriesDeclined
-            or InboxMessageKind.BookingDeclined or InboxMessageKind.CancelledByBlock
+            or InboxMessageKind.BookingDeclined or InboxMessageKind.CancelledByBlock or InboxMessageKind.MovedByBlock
             ? message.Reason
             : null;
 
+        // A booking moved off a closed resource (ADR-0070): "Meeting Room C → Meeting Room A, 10 Ara
+        // Per 10:00–11:00", from where it was to where it is, the same in both languages.
+        var which = message.Kind == InboxMessageKind.MovedByBlock && !string.IsNullOrWhiteSpace(message.FormerResourceName)
+            ? $"{message.FormerResourceName} → {Which(message.ResourceName, when)}"
+            : Which(message.ResourceName, when);
+
         return string.IsNullOrWhiteSpace(reason)
-            ? Which(message.ResourceName, when)
-            : $"{Which(message.ResourceName, when)}. {Cut(reason)}";
+            ? which
+            : $"{which}. {Cut(reason)}";
     }
 
     // "Board Room, 21 Eki Çar 14:00–15:00": the same in both languages, so not a message of its own.

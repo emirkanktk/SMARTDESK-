@@ -6,7 +6,9 @@ import { ResourceBlock } from '../../core/models/resource-block.model';
 import { NotificationService } from '../../core/services/notification.service';
 import { ResourceBlockService } from '../../core/services/resource-block.service';
 import { ResourceService } from '../../core/services/resource.service';
+import { fakeMoveOption, fakePlannedBooking } from '../../../testing/closure-plan-fixtures';
 import { DESK_TYPE, fakeResource } from '../../../testing/resource-fixtures';
+import { CLOSURE_PLAN_DEBOUNCE } from './closure-bookings/closure-bookings';
 import { ResourceBlocks } from './resource-blocks';
 
 // Local wall-clock time -> the UTC ISO string the API uses, whatever zone the tests run in.
@@ -48,6 +50,7 @@ describe('ResourceBlocks', () => {
   let getBlocks: ReturnType<typeof vi.fn>;
   let create: ReturnType<typeof vi.fn>;
   let remove: ReturnType<typeof vi.fn>;
+  let plan: ReturnType<typeof vi.fn>;
   let success: ReturnType<typeof vi.fn>;
   let navigate: ReturnType<typeof vi.spyOn>;
   let confirmSpy: ReturnType<typeof vi.spyOn>;
@@ -63,6 +66,7 @@ describe('ResourceBlocks', () => {
       of({ id: 'blk-new', resourceName: 'Meeting Room A', createdByUserId: 'admin-1', ...body }),
     );
     remove = vi.fn(() => of(undefined));
+    plan = vi.fn(() => of({ bookings: [] }));
     success = vi.fn();
     confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(true);
 
@@ -71,7 +75,9 @@ describe('ResourceBlocks', () => {
       providers: [
         provideRouter([]),
         { provide: ResourceService, useValue: { getResources } },
-        { provide: ResourceBlockService, useValue: { getBlocks, create, delete: remove } },
+        { provide: ResourceBlockService, useValue: { getBlocks, create, delete: remove, plan } },
+        // Planned at once: no typing to wait for here.
+        { provide: CLOSURE_PLAN_DEBOUNCE, useValue: 0 },
         { provide: NotificationService, useValue: { success, error: vi.fn() } },
       ],
     }).compileComponents();
@@ -116,6 +122,13 @@ describe('ResourceBlocks', () => {
     el.value = value;
     el.dispatchEvent(new Event(el instanceof HTMLSelectElement ? 'change' : 'input'));
     el.dispatchEvent(new Event('blur'));
+    await settle();
+  }
+
+  /** The bookings in the window are planned for after a pause, here none: let it pass. */
+  async function settle(): Promise<void> {
+    await fixture.whenStable();
+    await new Promise((resolve) => setTimeout(resolve, 0));
     await fixture.whenStable();
   }
 
@@ -328,17 +341,114 @@ describe('ResourceBlocks', () => {
       await fillValidBlock();
       await submit();
 
+      expect(plan).toHaveBeenLastCalledWith({
+        resourceId: room.id,
+        startDateTime: utc('2026-10-06T09:00'),
+        endDateTime: utc('2026-10-06T13:00'),
+      });
       expect(create).toHaveBeenCalledWith({
         resourceId: room.id,
         startDateTime: utc('2026-10-06T09:00'),
         endDateTime: utc('2026-10-06T13:00'),
         reason: 'Projector replacement',
+        moves: [],
+        cancelReservations: false,
       });
       expect(success).toHaveBeenCalledWith('Meeting Room A is blocked for Tue 6 Oct, 09:00-13:00.');
       expect(rows()[2]).toContain('Tue 6 Oct, 09:00-13:00');
       expect(field<HTMLSelectElement>('#block-resource').value).toBe('');
       expect(field('#block-reason').value).toBe('');
       expect(element.querySelector('.field-error')).toBeNull();
+    });
+
+    it('shows the bookings in the window first, and moves or cancels them as chosen', async () => {
+      plan.mockReturnValue(
+        of({
+          bookings: [
+            fakePlannedBooking({
+              reservationId: 'rsv-1',
+              startDateTime: utc('2026-10-06T09:30'),
+              endDateTime: utc('2026-10-06T10:30'),
+              note: 'Sprint planning',
+              options: [
+                fakeMoveOption(),
+                fakeMoveOption({ id: 'res-7', name: 'Huddle Room', capacity: 4 }),
+              ],
+            }),
+            fakePlannedBooking({
+              reservationId: 'rsv-2',
+              userDisplayName: 'Ayşe Yılmaz',
+              startDateTime: utc('2026-10-06T11:00'),
+              endDateTime: utc('2026-10-06T12:00'),
+            }),
+          ],
+        }),
+      );
+      await render();
+      expect(element.querySelector('app-closure-bookings')).toBeNull();
+      await fillValidBlock();
+
+      expect(text(field('app-closure-bookings .summary'))).toBe(
+        'Bookings in that time: 2. Each moves to the place chosen for it, or is cancelled; everyone on them is told where and why.',
+      );
+      const bookings = Array.from(element.querySelectorAll('.booking')).map((row) =>
+        text(row.querySelector('.what')!),
+      );
+      expect(bookings).toEqual([
+        'Tue 6 Oct, 09:30-10:30 Zeynep Kaya · Sprint planning',
+        'Tue 6 Oct, 11:00-12:00 Ayşe Yılmaz',
+      ]);
+
+      // The first goes to the smaller room; the second, nowhere.
+      const [first, second] = Array.from(
+        element.querySelectorAll<HTMLSelectElement>('select.place'),
+      );
+      first.value = 'res-7';
+      first.dispatchEvent(new Event('change'));
+      second.value = '';
+      second.dispatchEvent(new Event('change'));
+      await submit();
+
+      expect(create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          moves: [{ reservationId: 'rsv-1', resourceId: 'res-7' }],
+          cancelReservations: true,
+        }),
+      );
+      expect(success).toHaveBeenCalledWith(
+        'Meeting Room A is blocked for Tue 6 Oct, 09:00-13:00. Bookings moved: 1, cancelled: 1.',
+      );
+    });
+
+    it('waits for the bookings in a new window before it can block', async () => {
+      await render();
+      await fillValidBlock();
+      plan.mockReturnValue(new Subject<never>());
+      await set('#block-end', '2026-10-06T15:00');
+
+      expect(text(field('app-closure-bookings'))).toBe('Looking for bookings in that time…');
+      expect(field<HTMLButtonElement>('button[type="submit"]').disabled).toBe(true);
+      await submit();
+      expect(create).not.toHaveBeenCalled();
+    });
+
+    it('plans again when a booking can no longer move where it was to go', async () => {
+      const message =
+        "A booking can't move to Meeting Room B any more: it's no longer free or right for it. See where the bookings go now, and try again.";
+      create.mockReturnValue(
+        throwError(() => new ApiError(409, 'Conflict', message, {}, 'block-move-unavailable')),
+      );
+      plan.mockReturnValue(of({ bookings: [fakePlannedBooking()] }));
+      await render();
+      await fillValidBlock();
+      plan.mockClear();
+      await submit();
+      await settle();
+
+      const alert = field('.conflict');
+      expect(text(alert)).toBe(message);
+      expect(alert.querySelector('a')).toBeNull();
+      expect(plan).toHaveBeenCalledTimes(1);
     });
 
     it('leaves a new block out of the list when it is outside the range shown', async () => {

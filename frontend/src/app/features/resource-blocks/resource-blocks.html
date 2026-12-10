@@ -5,8 +5,8 @@
 
 <p class="text-muted intro" i18n="@@blocks.intro">
   A block takes a resource out of booking for one window - maintenance, an event, a car at the
-  service - without changing its status. Reservations already in that window stay: cancel or move
-  them first.
+  service - without changing its status. The bookings already in that window show before you block
+  it: each moves to a free place like it, or is cancelled, and everyone on them is told.
 </p>
 
 <section aria-labelledby="new-block-heading">
@@ -113,8 +113,16 @@
       }
     </div>
 
+    @if (planned(); as window) {
+      <app-closure-bookings
+        [resourceId]="window.resourceId"
+        [start]="window.start"
+        [end]="window.end"
+      />
+    }
+
     <div class="form-actions">
-      <button type="submit" class="btn btn-primary" [disabled]="saving()">
+      <button type="submit" class="btn btn-primary" [disabled]="saving() || planning()">
         @if (saving()) {
           <ng-container i18n="@@blocks.blocking">Blocking…</ng-container>
         } @else {

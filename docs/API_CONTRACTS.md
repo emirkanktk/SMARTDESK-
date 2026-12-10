@@ -605,6 +605,9 @@ The signed-in user's own messages; nobody sees anyone else's.
                                  //   the note what they wrote)
                                  // | CancelledByBlock (ADR-0038: to the owner and those invited,
                                  //   the reason is the block's)
+                                 // | MovedByBlock (ADR-0070: the same people, when the booking
+                                 //   moved to a place like it instead; resourceName is where it
+                                 //   is now, formerResourceName where it was)
                                  // | WaitlistBooked (ADR-0043: to someone waiting, the time freed
                                  //   up and is booked for them; the times are the booking's)
                                  // | ApprovalRequested (ADR-0049: to every Admin, from whoever asked)
@@ -622,8 +625,9 @@ The signed-in user's own messages; nobody sees anyone else's.
   "startDateTime": "2026-10-05T10:00:00Z", "endDateTime": "2026-10-05T11:00:00Z",
   "note": "Sprint planning",
   "reason": null,                // why someone can't come, in a MeetingDeclined or SeriesDeclined;
-                                 // the block's reason in a CancelledByBlock; why an Admin
-                                 // declined, in a BookingDeclined
+                                 // the block's reason in a CancelledByBlock or MovedByBlock; why
+                                 // an Admin declined, in a BookingDeclined
+  "formerResourceName": null,    // for a MovedByBlock message: where the booking was
   "series": null,                // for a Series* message: the rule; the times are then its first
                                  // date the message covers ("from Mon 5 Oct, every Monday ...")
   "issueCategory": null,         // for an IssueResolved message: what the problem was
@@ -1016,7 +1020,8 @@ car at the service - without changing its status. Blocks use the same half-open
 | Method | Path | Auth | Command/Query | Notes |
 |---|---|---|---|---|
 | GET | `/api/resource-blocks?from=&to=&resourceId=` | any authenticated user | `GetResourceBlocksQuery` | blocks overlapping `[from, to)`, earliest first; same limit as the calendar (42 days plus an hour). Drawn next to the calendar's reservations. Only blocks on resources the caller may use. |
-| POST | `/api/resource-blocks` | Admin or Manager | `CreateResourceBlockCommand` | body: `{ resourceId, startDateTime, endDateTime, reason, cancelReservations }` → 201. `cancelReservations` (false when left out, ADR-0038) cancels the window's bookings with it. A Manager may block only a resource that belongs to their team alone (403 for a shared one; 404 for another team's, ADR-0022). |
+| GET | `/api/resource-blocks/plan?resourceId=&startDateTime=&endDateTime=` | Admin or Manager | `GetClosurePlanQuery` | what blocking the resource for that window would do to its bookings (ADR-0070): each one in it, earliest first, with where it would move and the other places it could go. The same time rules and resource rules as for POST; changes nothing. |
+| POST | `/api/resource-blocks` | Admin or Manager | `CreateResourceBlockCommand` | body: `{ resourceId, startDateTime, endDateTime, reason, moves, cancelReservations }` → 201. `moves` (ADR-0070, none when left out), `[{ reservationId, resourceId }]`, moves those bookings to those places with it; `cancelReservations` (false when left out, ADR-0038) cancels the rest of the window's bookings with it. A Manager may block only a resource that belongs to their team alone (403 for a shared one; 404 for another team's, ADR-0022). |
 | DELETE | `/api/resource-blocks/{id}` | Admin or Manager | `DeleteResourceBlockCommand` | → 204; 404 if it doesn't exist. A Manager, as for POST. |
 
 ```json
@@ -1028,20 +1033,55 @@ car at the service - without changing its status. Blocks use the same half-open
 }
 ```
 
+**Plan** (ADR-0070)
+
+```json
+{
+  "bookings": [
+    {
+      "reservationId": "…", "userId": "…", "userDisplayName": "Zeynep Kaya",
+      "startDateTime": "2026-10-05T10:00:00Z", "endDateTime": "2026-10-05T11:00:00Z",
+      "status": "Confirmed",        // or Pending, waiting for approval (ADR-0049)
+      "note": "Sprint planning",
+      "people": 3,                  // the owner and everyone invited
+      "underWay": false,            // started already: it can't move, and is cancelled
+      "moveTo": "…",                // where it goes unless another option is chosen; null when
+                                    // it's under way or nothing like it is free
+      "options": [                  // at most 6, best first (plus moveTo, if it isn't among them)
+        {
+          "id": "…", "name": "Meeting Room B", "capacity": 8, "location": "2nd Floor",
+          "missingFeatures": ["Projector"]   // the closed resource's features it hasn't
+        }
+      ]
+    }
+  ]
+}
+```
+
+A place a booking could go: another resource of the same type, `Active`, that the caller may
+book, free of other bookings and blocks for the booking's whole time, with room for everyone on
+it, and one they all may use (a team's resource, only if they're all in its teams). Best first:
+the fewest of the closed resource's features missing, then in the same location, then those at
+least as big as the closed one, smallest first, then the smaller ones, biggest first. The dates
+of a repeating booking go where its earlier dates went, when that place is free.
+
 **Create - errors**
 
 | Status | When |
 |---|---|
-| 400 | start more than 5 minutes in the past; end not after start; longer than 366 days; `reason` empty or over 200 chars |
-| 404 | the resource doesn't exist |
-| 409 | another block on the resource overlaps (`code: "block-overlaps-block"`, `"Meeting Room A is already blocked for part of that time."`), or `Confirmed` reservations overlap (`code: "block-overlaps-reservations"`, `"2 confirmed reservation(s) on Meeting Room A overlap this window. Cancel or move them first."`) |
+| 400 | start more than 5 minutes in the past; end not after start; longer than 366 days; `reason` empty or over 200 chars; more than 2000 `moves`, a booking in them twice, or one to the resource being blocked |
+| 404 | the resource doesn't exist, or a place in `moves` the caller may not use |
+| 409 | another block on the resource overlaps (`code: "block-overlaps-block"`, `"Meeting Room A is already blocked for part of that time."`); bookings overlap that are neither moved nor cancelled (`code: "block-overlaps-reservations"`, `"2 confirmed reservation(s) on Meeting Room A overlap this window. Cancel or move them first."`); or a booking can't move where it was asked to any more - the place was booked or blocked since, the booking has started, or the place doesn't fit it (`code: "block-move-unavailable"`, `"A booking can't move to Meeting Room B any more: …"`). Nothing changes; the plan can be asked for again. |
 
 Without `cancelReservations`, existing reservations are never cancelled by a block: the admin
-cancels or moves them first, with the reservation endpoints, and then blocks. With it
-(ADR-0038), the `Confirmed` reservations in the window, one under way included, are cancelled
-in the same transaction as the block. Their owners and everyone invited get a
-`CancelledByBlock` inbox message with the block's reason, and every screen hears
-`ReservationCancelled`. While a block exists, booking or moving a
+moves them with `moves`, or cancels or moves them first with the reservation endpoints, and
+then blocks. With it (ADR-0038), the reservations in the window that aren't moved, one under way
+included, are cancelled in the same transaction as the block. Their owners and everyone invited
+get a `CancelledByBlock` inbox message with the block's reason, and every screen hears
+`ReservationCancelled`. A moved one (ADR-0070) keeps its times, people and their answers, note
+and status, and takes the new place's check-in rule (one already made is undone); its people get
+a `MovedByBlock` message and a push saying from where to where and why, and every screen hears
+`ReservationUpdated`. Whoever blocked it is told nothing. While a block exists, booking or moving a
 reservation into its window returns 409 with the block's `reason`, and availability search
 leaves the resource out.
 
@@ -1348,7 +1388,8 @@ to be told why it's gone.
   - A 409 a screen may need to act on also carries a stable `code`, since its wording depends
     on the language: `resource-unavailable`, `resource-blocked`, `reservation-overlaps`,
     `resource-has-reservations`,
-    `block-overlaps-block`, `block-overlaps-reservations`, `check-in-not-used`,
+    `block-overlaps-block`, `block-overlaps-reservations`, `block-move-unavailable`,
+    `check-in-not-used`,
     `nothing-to-check-in`, `issue-already-reported`, `issue-resolved`, `booking-limit`,
     `visits-full`, `visit-arrived`, `visit-not-arrived`, `visit-closed`. A series
     date skipped outside office hours has `code: "outside-office-hours"`. The 403 for a pending password
