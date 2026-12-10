@@ -19,6 +19,11 @@ public static class ConflictCodes
     // A new blocked window would cover Confirmed reservations, which have to go first.
     public const string BlockOverlapsReservations = "block-overlaps-reservations";
 
+    // A booking a new blocked window was to move can't go where it was asked to any more: the
+    // place was taken or changed meanwhile, or the booking has started (ADR-0070). Look at the
+    // plan again (GET /api/resource-blocks/plan).
+    public const string BlockMoveUnavailable = "block-move-unavailable";
+
     // A resource can't go into maintenance or be switched off while Confirmed reservations
     // on it are still to come (issue #41).
     public const string ResourceHasReservations = "resource-has-reservations";

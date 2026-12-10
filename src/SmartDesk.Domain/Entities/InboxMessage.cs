@@ -36,6 +36,10 @@ public class InboxMessage
     // What the problem an IssueResolved message is about was (ADR-0037); null for the rest.
     public IssueCategory? IssueCategory { get; set; }
 
+    // Where the booking of a MovedByBlock message was before its resource closed (ADR-0070);
+    // ResourceName is where it went. Null for the rest.
+    public string? FormerResourceName { get; set; }
+
     public DateTime CreatedAt { get; set; }
     public DateTime? ReadAt { get; set; }
 }

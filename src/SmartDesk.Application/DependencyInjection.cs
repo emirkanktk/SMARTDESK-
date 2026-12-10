@@ -12,6 +12,7 @@ using SmartDesk.Application.Features.Push.Common;
 using SmartDesk.Application.Features.Reservations.Commands.CreateReservation;
 using SmartDesk.Application.Features.Reservations.Commands.UpdateReservation;
 using SmartDesk.Application.Features.Reservations.Common;
+using SmartDesk.Application.Features.ResourceBlocks.Common;
 using SmartDesk.Application.Features.Resources.Common;
 using SmartDesk.Application.Features.Visits.Common;
 using SmartDesk.Application.Features.Waitlist.Offers;
@@ -58,6 +59,9 @@ public static class DependencyInjection
 
         // Bookings that wait for an Admin's approval (ADR-0049).
         services.AddScoped<BookingApprovals>();
+
+        // Where a closed resource's bookings go instead of being cancelled (ADR-0070).
+        services.AddScoped<BookingMoves>();
 
         // A booking or a move that clashes says what would do instead (ADR-0042). Registered
         // after MediatR's own, so it runs inside validation: a request that isn't valid never

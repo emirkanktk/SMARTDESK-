@@ -6,11 +6,11 @@ import { ResourceBlock } from '../../core/models/resource-block.model';
 import { IssueService } from '../../core/services/issue.service';
 import { NotificationService } from '../../core/services/notification.service';
 import { ReservationHubService } from '../../core/services/reservation-hub.service';
-import { ReservationService } from '../../core/services/reservation.service';
 import { ResourceBlockService } from '../../core/services/resource-block.service';
+import { fakeMoveOption, fakePlannedBooking } from '../../../testing/closure-plan-fixtures';
 import { fakeIssue } from '../../../testing/issue-fixtures';
 import { fakeObjectUrls } from '../../../testing/object-urls';
-import { fakeReservation } from '../../../testing/reservation-fixtures';
+import { CLOSURE_PLAN_DEBOUNCE } from '../resource-blocks/closure-bookings/closure-bookings';
 import { Issues } from './issues';
 
 // Local times, so what the screen prints reads the same in every time zone the tests run in.
@@ -24,7 +24,7 @@ describe('Issues', () => {
   let getBlocks: ReturnType<typeof vi.fn>;
   let create: ReturnType<typeof vi.fn>;
   let remove: ReturnType<typeof vi.fn>;
-  let getCalendar: ReturnType<typeof vi.fn>;
+  let plan: ReturnType<typeof vi.fn>;
   let success: ReturnType<typeof vi.fn>;
   let error: ReturnType<typeof vi.fn>;
   let confirm: ReturnType<typeof vi.fn>;
@@ -75,7 +75,7 @@ describe('Issues', () => {
         of({ id: 'blk-1', resourceName: 'Meeting Room A', createdByUserId: 'u-admin', ...request }),
     );
     remove = vi.fn(() => of(undefined));
-    getCalendar = vi.fn(() => of([]));
+    plan = vi.fn(() => of({ bookings: [] }));
     success = vi.fn();
     error = vi.fn();
     confirm = vi.fn(() => true);
@@ -86,8 +86,9 @@ describe('Issues', () => {
     TestBed.configureTestingModule({
       providers: [
         { provide: IssueService, useValue: { getAll, updateStatus, getPhoto } },
-        { provide: ResourceBlockService, useValue: { getBlocks, create, delete: remove } },
-        { provide: ReservationService, useValue: { getCalendar } },
+        { provide: ResourceBlockService, useValue: { getBlocks, create, delete: remove, plan } },
+        // Planned at once: no typing to wait for here.
+        { provide: CLOSURE_PLAN_DEBOUNCE, useValue: 0 },
         {
           provide: ReservationHubService,
           useValue: {
@@ -131,8 +132,10 @@ describe('Issues', () => {
     await fixture.whenStable();
   }
 
-  /** The closing form counts the bookings whenever its end moves. */
-  async function counted(): Promise<void> {
+  /** The closing form plans for the bookings whenever its end moves, after a pause: here none. */
+  async function planned(): Promise<void> {
+    await fixture.whenStable();
+    await new Promise((resolve) => setTimeout(resolve, 0));
     await fixture.whenStable();
   }
 
@@ -260,34 +263,62 @@ describe('Issues', () => {
     async function openForm(): Promise<HTMLElement> {
       await render();
       await click(button(card(room), 'Take it out of use')!);
-      await counted();
+      await planned();
       return card(room).querySelector<HTMLElement>('app-take-out-of-use')!;
     }
 
-    it('closes it until the end of today, saying first how many bookings go', async () => {
-      getCalendar.mockReturnValue(
-        of([
-          fakeReservation({ id: 'a', startDateTime: iso('11:30'), endDateTime: iso('12:30') }),
-          fakeReservation({ id: 'b', startDateTime: iso('15:00'), endDateTime: iso('16:00') }),
-          fakeReservation({
-            id: 'c',
-            status: 'Cancelled',
-            startDateTime: iso('17:00'),
-            endDateTime: iso('18:00'),
-          }),
-          fakeReservation({ id: 'd', startDateTime: iso('10:00'), endDateTime: iso('11:00') }),
-        ]),
+    it('closes it until the end of today, moving its bookings where planned', async () => {
+      plan.mockReturnValue(
+        of({
+          bookings: [
+            fakePlannedBooking({
+              reservationId: 'a',
+              startDateTime: iso('11:30'),
+              endDateTime: iso('12:30'),
+              underWay: true,
+              moveTo: null,
+              options: [],
+            }),
+            fakePlannedBooking({
+              reservationId: 'b',
+              startDateTime: iso('15:00'),
+              endDateTime: iso('16:00'),
+              note: 'Sprint review',
+            }),
+            fakePlannedBooking({
+              reservationId: 'c',
+              userDisplayName: null,
+              startDateTime: iso('17:00'),
+              endDateTime: iso('18:00'),
+              moveTo: null,
+              options: [],
+            }),
+          ],
+        }),
       );
       const form = await openForm();
 
-      expect(getCalendar).toHaveBeenCalledWith({
-        from: at('12:00').toISOString(),
-        to: new Date('2026-10-08T00:00').toISOString(),
+      expect(plan).toHaveBeenCalledWith({
         resourceId: 'res-1',
+        startDateTime: at('12:00').toISOString(),
+        endDateTime: new Date('2026-10-08T00:00').toISOString(),
       });
-      expect(text(form.querySelector('.impact')!)).toBe(
-        'Closed until Thu 8 Oct, 00:00. 2 bookings in that time are cancelled, and everyone on them is told why.',
+      expect(text(form.querySelector('.impact')!)).toBe('Closed until Thu 8 Oct, 00:00.');
+      expect(text(form.querySelector('app-closure-bookings .summary')!)).toBe(
+        'Bookings in that time: 3. Each moves to the place chosen for it, or is cancelled; everyone on them is told where and why.',
       );
+      const rows = [...form.querySelectorAll('.booking')].map((row) =>
+        [...row.querySelectorAll('.when, .who, .fate, .place')].map(text),
+      );
+      expect(rows).toEqual([
+        ['Wed 7 Oct, 11:30-12:30', 'Zeynep Kaya', 'Under way: cancelled'],
+        [
+          'Wed 7 Oct, 15:00-16:00',
+          'Zeynep Kaya · Sprint review',
+          'Meeting Room B · Floor 2 · for 8 Cancel it',
+        ],
+        ['Wed 7 Oct, 17:00-18:00', 'Someone', 'Nowhere like it is free: cancelled'],
+      ]);
       expect(form.querySelector<HTMLInputElement>('#close-reason')!.value).toBe(
         'Air conditioning: Too hot to sit in',
       );
@@ -300,22 +331,77 @@ describe('Issues', () => {
         startDateTime: expect.any(String),
         endDateTime: new Date('2026-10-08T00:00').toISOString(),
         reason: 'Air conditioning: Too hot to sit in',
+        moves: [{ reservationId: 'b', resourceId: 'res-9' }],
         cancelReservations: true,
       });
-      expect(success).toHaveBeenCalledWith('Meeting Room A is closed until Thu 8 Oct, 00:00.');
+      expect(success).toHaveBeenCalledWith(
+        'Meeting Room A is closed until Thu 8 Oct, 00:00. Bookings moved: 1, cancelled: 2.',
+      );
       expect(text(card(room).querySelector('.closed')!)).toBe(
         'Closed until Thu 8 Oct, 00:00: Air conditioning: Too hot to sit in',
       );
       expect(button(card(room), 'Open it again')).toBeDefined();
     });
 
+    it('moves a booking elsewhere, or cancels it, when the user says so', async () => {
+      plan.mockReturnValue(
+        of({
+          bookings: [
+            fakePlannedBooking({
+              reservationId: 'b',
+              startDateTime: iso('15:00'),
+              endDateTime: iso('16:00'),
+              options: [
+                fakeMoveOption(),
+                fakeMoveOption({
+                  id: 'res-7',
+                  name: 'Huddle Room',
+                  capacity: 4,
+                  missingFeatures: ['Projector'],
+                }),
+              ],
+            }),
+          ],
+        }),
+      );
+      const form = await openForm();
+      const place = form.querySelector<HTMLSelectElement>('select.place')!;
+      expect(place.getAttribute('aria-label')).toBe(
+        "Where Zeynep Kaya's booking of Wed 7 Oct, 15:00-16:00 goes",
+      );
+      expect([...place.options].map((option) => text(option))).toEqual([
+        'Meeting Room B · Floor 2 · for 8',
+        'Huddle Room · Floor 2 · for 4 · no Projector',
+        'Cancel it',
+      ]);
+
+      place.value = 'res-7';
+      place.dispatchEvent(new Event('change'));
+      form.querySelector('form')!.dispatchEvent(new Event('submit'));
+      await fixture.whenStable();
+      expect(create).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          moves: [{ reservationId: 'b', resourceId: 'res-7' }],
+          cancelReservations: false,
+        }),
+      );
+      expect(success).toHaveBeenLastCalledWith(
+        'Meeting Room A is closed until Thu 8 Oct, 00:00. Bookings moved: 1, cancelled: 0.',
+      );
+    });
+
     it('cancels nothing when nobody has booked it, for as long as chosen', async () => {
       const form = await openForm();
-      expect(text(form.querySelector('.impact')!)).toContain('Nobody has booked it in that time.');
+      expect(text(form.querySelector('app-closure-bookings')!)).toBe(
+        'Nobody has booked it in that time.',
+      );
 
       form.querySelector<HTMLInputElement>('input[value="week"]')!.click();
-      await counted();
-      expect(text(form.querySelector('.impact')!)).toContain('Closed until Thu 15 Oct, 00:00.');
+      await planned();
+      expect(text(form.querySelector('.impact')!)).toBe('Closed until Thu 15 Oct, 00:00.');
+      expect(plan).toHaveBeenLastCalledWith(
+        expect.objectContaining({ endDateTime: new Date('2026-10-15T00:00').toISOString() }),
+      );
 
       form.querySelector('form')!.dispatchEvent(new Event('submit'));
       await fixture.whenStable();
@@ -323,25 +409,52 @@ describe('Issues', () => {
       expect(create).toHaveBeenCalledWith(
         expect.objectContaining({
           endDateTime: new Date('2026-10-15T00:00').toISOString(),
+          moves: [],
           cancelReservations: false,
         }),
       );
+      expect(success).toHaveBeenCalledWith('Meeting Room A is closed until Thu 15 Oct, 00:00.');
     });
 
-    it('says why it could not be closed, and counts the bookings again', async () => {
-      const reason = '1 confirmed reservation(s) on Meeting Room A overlap this window.';
-      create.mockReturnValue(
-        throwError(() => new ApiError(409, 'Conflict', reason, {}, 'block-overlaps-reservations')),
-      );
+    it('waits for the plan before it can be closed, and offers a retry when it fails', async () => {
+      plan.mockReturnValue(throwError(() => new ApiError(0, 'Network error')));
       const form = await openForm();
-      getCalendar.mockClear();
+
+      expect(text(form.querySelector('app-closure-bookings [role="alert"]')!)).toBe(
+        'The bookings in that time could not be looked up. Try again',
+      );
+      plan.mockReturnValue(of({ bookings: [fakePlannedBooking()] }));
+      await click(button(form, 'Try again')!);
+      await planned();
+      expect(form.querySelectorAll('.booking')).toHaveLength(1);
+
+      // While a new end is planned for, nothing can be saved.
+      const later = new Subject<never>();
+      plan.mockReturnValue(later);
+      form.querySelector<HTMLInputElement>('input[value="tomorrow"]')!.click();
+      await planned();
+      expect(text(form.querySelector('app-closure-bookings')!)).toBe(
+        'Looking for bookings in that time…',
+      );
+      expect(button(form, 'Close it')!.disabled).toBe(true);
+    });
+
+    it('says why it could not be closed, and plans again', async () => {
+      const reason =
+        "A booking can't move to Meeting Room B any more: it's no longer free or right for it. See where the bookings go now, and try again.";
+      create.mockReturnValue(
+        throwError(() => new ApiError(409, 'Conflict', reason, {}, 'block-move-unavailable')),
+      );
+      plan.mockReturnValue(of({ bookings: [fakePlannedBooking()] }));
+      const form = await openForm();
+      plan.mockClear();
 
       form.querySelector('form')!.dispatchEvent(new Event('submit'));
       await fixture.whenStable();
-      await counted();
+      await planned();
 
-      expect(text(form.querySelector('[role="alert"]')!)).toBe(reason);
-      expect(getCalendar).toHaveBeenCalled();
+      expect(text(form.querySelector('.close-form > [role="alert"]')!)).toBe(reason);
+      expect(plan).toHaveBeenCalledTimes(1);
       expect(card(room).querySelector('.closed')).toBeNull();
     });
 

@@ -40,7 +40,9 @@ Docs: [Architecture](docs/ARCHITECTURE.md) Â· [Data model](docs/DATA_MODEL.md) Â
   they can use.
 - **Availability search** - which resources are free for a time range, by type and capacity.
 - **Blocked windows** - Admins can take a resource out of booking for a specific window
-  (maintenance, an event) with a reason that booking attempts then show.
+  (maintenance, an event) with a reason that booking attempts then show. The bookings already
+  in it are listed first, each moving to a free place like it or cancelled, as the admin
+  chooses, and everyone on them is told where and why ([ADR-0070](docs/DECISIONS.md)).
 - **Reservations** - book, change, and cancel, up to 180 days ahead. The backend refuses
   overlapping bookings, bookings in the past, and bookings of resources that aren't active,
   and it holds under concurrent requests. The owner or an Admin can change or cancel. A
@@ -132,8 +134,9 @@ Docs: [Architecture](docs/ARCHITECTURE.md) Â· [Data model](docs/DATA_MODEL.md) Â
 - **Reported problems** - Admins, and managers for their team's own resources, see reports come
   in live, with a toast and a count in the menu. They take them up and resolve them, and the
   reporter is told in their inbox. A broken resource can be taken out of use until a chosen time:
-  the screen first says how many bookings that cancels, and their people are told why
-  ([ADR-0038](docs/DECISIONS.md)).
+  the screen first shows where each booking in that time goes - a free place like it, the
+  nearest first, or cancelled when there's none - and their people are told where and why
+  ([ADR-0038](docs/DECISIONS.md), [ADR-0070](docs/DECISIONS.md)).
 - **Bookings that repeat** - every day, every weekday, every week or every 2 weeks until a last
   day: the form lists the dates first, those that aren't free with why, and books them all at
   once or only the free ones. Each date is a booking of its own; the rest of a series can be
@@ -478,7 +481,7 @@ Full shapes, rules and error codes: [`docs/API_CONTRACTS.md`](docs/API_CONTRACTS
 | Signed-in devices | `GET /api/auth/sessions`, `DELETE /api/auth/sessions/{id}`, `POST /api/auth/sessions/end-others` (ADR-0061) |
 | Resources | `GET /api/resource-types`, `GET /api/resources`, `GET /api/resources/{id}`, `GET /api/resources/available`, `POST /api/resources` (Admin), `PUT /api/resources/{id}` (Admin), `PATCH /api/resources/{id}/status` (Admin) |
 | Favourites | `GET /api/favorites`, `PUT /api/favorites/{resourceId}`, `DELETE /api/favorites/{resourceId}` (ADR-0051) |
-| Resource blocks | `GET /api/resource-blocks?from=&to=`, `POST /api/resource-blocks` (Admin), `DELETE /api/resource-blocks/{id}` (Admin) |
+| Resource blocks | `GET /api/resource-blocks?from=&to=`, `GET /api/resource-blocks/plan?resourceId=&startDateTime=&endDateTime=` (Admin, ADR-0070), `POST /api/resource-blocks` (Admin), `DELETE /api/resource-blocks/{id}` (Admin) |
 | Reservations | `POST /api/reservations`, `GET /api/reservations?from=&to=` (calendar), `GET /api/reservations/mine`, `GET /api/reservations/{id}`, `PUT /api/reservations/{id}`, `POST /api/reservations/{id}/cancel` |
 | Series | `GET /api/reservations/series/preview`, `POST /api/reservations/series`, `POST /api/reservations/{id}/cancel-following` (ADR-0035) |
 | Running over | `GET /api/reservations/{id}/extension`, `POST /api/reservations/{id}/extend` (ADR-0033) |

@@ -28,5 +28,21 @@ public sealed class CreateResourceBlockCommandValidator : AbstractValidator<Crea
             .WithMessage(_ => string.Format(Messages.Blocks_MaxDuration, ResourceBlockRules.MaxDuration.TotalDays));
 
         RuleFor(x => x.Reason).NotEmpty().MaximumLength(ResourceBlockRules.MaxReasonLength);
+
+        // Each booking goes to one place, and not to the resource being closed (ADR-0070).
+        RuleFor(x => x.Moves)
+            .Must(moves => moves!.Count <= ResourceBlockRules.MaxMoves)
+            .WithMessage(_ => string.Format(Messages.Blocks_TooManyMoves, ResourceBlockRules.MaxMoves))
+            .Must(moves => moves!.Select(m => m.ReservationId).Distinct().Count() == moves!.Count)
+            .WithMessage(_ => Messages.Blocks_MoveTwice)
+            .When(x => x.Moves is not null);
+        RuleForEach(x => x.Moves).ChildRules(move =>
+        {
+            move.RuleFor(m => m.ReservationId).NotEmpty();
+            move.RuleFor(m => m.ResourceId).NotEmpty();
+        });
+        RuleForEach(x => x.Moves)
+            .Must((command, move) => move.ResourceId != command.ResourceId)
+            .WithMessage(_ => Messages.Blocks_MoveToClosed);
     }
 }

@@ -34,6 +34,7 @@ const KIND_ICONS: Record<InboxMessageKind, IconName> = {
   BookingDeclined: 'close',
   ApprovalLapsed: 'clock',
   VisitorArrived: 'badge',
+  MovedByBlock: 'arrow-right',
 };
 
 /** News of a meeting the reader is still invited to, which they can answer. */
@@ -58,14 +59,19 @@ const WITH_A_REASON: readonly InboxMessageKind[] = [
   'MeetingDeclined',
   'SeriesDeclined',
   'CancelledByBlock',
+  'MovedByBlock',
   'BookingDeclined',
 ];
-/** News of the reader's own booking: one the waiting list made, or what an Admin decided. */
+/**
+ * News of a booking: the reader's own one the waiting list made or an Admin decided on, or one
+ * they're on that moved off a resource being closed (ADR-0070).
+ */
 const ABOUT_A_BOOKING: readonly InboxMessageKind[] = [
   'WaitlistBooked',
   'BookingApproved',
   'BookingDeclined',
   'ApprovalLapsed',
+  'MovedByBlock',
 ];
 
 interface Item {

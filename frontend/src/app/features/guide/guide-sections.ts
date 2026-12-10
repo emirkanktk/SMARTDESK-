@@ -160,7 +160,7 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
     steps: [
       $localize`:@@guide.problems.live:Problems reported at the resources you look after come in as they're made: a message pops up, and Problems in the menu counts the new ones.`,
       $localize`:@@guide.problems.resolve:Start on one, and mark it resolved once it's fixed; whoever reported it is told.`,
-      $localize`:@@guide.problems.close:If it can't be used meanwhile, take it out of use until a time you choose. You see first how many bookings that cancels, and their people are told why.`,
+      $localize`:@@guide.problems.close:If it can't be used meanwhile, take it out of use until a time you choose. You see first where each booking in that time goes: to a free place like it, or cancelled when there's none. Their people are told where and why.`,
     ],
     link: { path: '/issues', label: $localize`:@@guide.problems.link:Reported problems` },
     roles: [Roles.Admin, Roles.Manager],
@@ -171,7 +171,7 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
     title: $localize`:@@guide.admin.title:Running the office`,
     steps: [
       $localize`:@@guide.admin.overview:Admin shows every reservation, and the resources out of use.`,
-      $localize`:@@guide.admin.blocks:Block a resource for cleaning or repairs under Blocked windows; bookings already there have to go first.`,
+      $localize`:@@guide.admin.blocks:Block a resource for cleaning or repairs under Blocked windows; the bookings already there move to a free place like it, or are cancelled.`,
       $localize`:@@guide.admin.users:Approve sign-ups, change roles and disable accounts in Users; see how the resources are used in the usage report.`,
       $localize`:@@guide.admin.history:Who cancelled a booking, or changed a room? History, under Admin, keeps every change: who made it, when, and what it was before.`,
       $localize`:@@guide.admin.lobby:A TV in the lobby can show the free rooms, the free desks and who's in, with nobody signed in: set it up under Lobby screens and open its link on the TV.`,

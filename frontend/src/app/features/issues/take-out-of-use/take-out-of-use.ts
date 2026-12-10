@@ -1,7 +1,6 @@
 import { formatDate } from '@angular/common';
 import {
   Component,
-  DestroyRef,
   LOCALE_ID,
   OnInit,
   computed,
@@ -9,25 +8,15 @@ import {
   input,
   output,
   signal,
+  viewChild,
 } from '@angular/core';
-import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import {
-  Subject,
-  catchError,
-  distinctUntilChanged,
-  finalize,
-  map,
-  merge,
-  of,
-  startWith,
-  switchMap,
-} from 'rxjs';
+import { finalize, map } from 'rxjs';
 import { issueCategoryLabel } from '../../../core/i18n/labels';
 import { ApiError } from '../../../core/models/api-error.model';
 import { IssueReport } from '../../../core/models/issue.model';
 import { RESOURCE_BLOCK_LIMITS, ResourceBlock } from '../../../core/models/resource-block.model';
-import { ReservationService } from '../../../core/services/reservation.service';
 import { ResourceBlockService } from '../../../core/services/resource-block.service';
 import {
   addDays,
@@ -35,6 +24,10 @@ import {
   startOfDay,
   toDateTimeLocal,
 } from '../../../shared/utils/date-time';
+import {
+  ClosureBookings,
+  ClosureChoice,
+} from '../../resource-blocks/closure-bookings/closure-bookings';
 
 /** How long a resource stays out of use while its problem is fixed. */
 export type CloseFor = 'today' | 'tomorrow' | 'week' | 'until';
@@ -56,14 +49,21 @@ export function closesAt(choice: CloseFor, now: Date, until: Date | null): Date 
   }
 }
 
+/** What a closure did to the bookings in its time, for the page to say. */
+export interface Closed {
+  block: ResourceBlock;
+  choice: ClosureChoice;
+}
+
 /**
  * Takes a resource out of use from a problem report (ADR-0037, ADR-0038): a blocked window
- * from now until a chosen time, with the problem as its reason. It says first how many
- * bookings that cancels; their people are told why. The calendar shows the window, and nobody
- * can book into it.
+ * from now until a chosen time, with the problem as its reason. It shows first the bookings in
+ * that time and where each moves - a free place like it, or cancelled when there's none
+ * (ADR-0070) - and the people on them are told where and why. The calendar shows the window,
+ * and nobody can book into it.
  */
 @Component({
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, ClosureBookings],
   selector: 'app-take-out-of-use',
   styleUrl: './take-out-of-use.scss',
   templateUrl: './take-out-of-use.html',
@@ -71,13 +71,11 @@ export function closesAt(choice: CloseFor, now: Date, until: Date | null): Date 
 export class TakeOutOfUse implements OnInit {
   readonly issue = input.required<IssueReport>();
 
-  readonly closed = output<ResourceBlock>();
+  readonly closed = output<Closed>();
   readonly cancelled = output<void>();
 
   private readonly blocks = inject(ResourceBlockService);
-  private readonly reservations = inject(ReservationService);
   private readonly locale = inject(LOCALE_ID);
-  private readonly destroyRef = inject(DestroyRef);
 
   protected readonly limits = RESOURCE_BLOCK_LIMITS;
   protected readonly maxDays = CLOSE_MAX_DAYS;
@@ -102,72 +100,42 @@ export class TakeOutOfUse implements OnInit {
   );
 
   /** The end the choice gives, from now; null while a chosen date is missing or not valid. */
-  protected readonly end = computed(() => endOf(this.value()));
+  protected readonly end = computed(() => endOf(this.value()), {
+    // By value: a new Date for the same time isn't a new closure to plan.
+    equal: (a, b) => a?.getTime() === b?.getTime(),
+  });
   protected readonly endText = computed(() => {
     const end = this.end();
     return end ? formatDate(end, 'EEE d MMM, HH:mm', this.locale) : null;
   });
 
-  /** How many bookings closing it cancels: null while counting, or when they couldn't be. */
-  protected readonly affected = signal<number | null>(null);
+  /** The bookings in that time and where each goes. */
+  private readonly bookings = viewChild(ClosureBookings);
+  /** Still working out where the bookings go: nothing to save yet. */
+  protected readonly planning = computed(() => this.bookings()?.loading() ?? false);
+
   protected readonly saving = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly triedToSave = signal(false);
-  /** Asks for the bookings to be counted again, the end unchanged: someone booked meanwhile. */
-  private readonly recount = new Subject<void>();
 
   ngOnInit(): void {
     // The problem says why: "Air conditioning: too hot to sit in".
     const issue = this.issue();
     const reason = `${issueCategoryLabel(issue.category)}: ${issue.description}`;
     this.form.controls.reason.setValue(reason.slice(0, RESOURCE_BLOCK_LIMITS.reasonMaxLength));
-
-    // Counted again whenever the end moves (not while the reason is typed), and when asked;
-    // only the newest count is kept.
-    const endTime = () => endOf(this.form.getRawValue())?.getTime() ?? null;
-    merge(
-      this.form.valueChanges.pipe(startWith(null), map(endTime), distinctUntilChanged()),
-      this.recount.pipe(map(endTime)),
-    )
-      .pipe(
-        switchMap((time) => {
-          this.affected.set(null);
-          if (time === null) {
-            return of(null);
-          }
-          const end = new Date(time);
-          const now = new Date();
-          return this.reservations
-            .getCalendar({
-              from: now.toISOString(),
-              to: end.toISOString(),
-              resourceId: this.issue().resourceId,
-            })
-            .pipe(
-              map(
-                (bookings) =>
-                  bookings.filter(
-                    (r) =>
-                      r.status !== 'Cancelled' &&
-                      new Date(r.startDateTime) < end &&
-                      now < new Date(r.endDateTime),
-                  ).length,
-              ),
-              catchError(() => of(null)),
-            );
-        }),
-        takeUntilDestroyed(this.destroyRef),
-      )
-      .subscribe((count) => this.affected.set(count));
   }
 
   protected close(): void {
     this.triedToSave.set(true);
     const end = this.end();
-    if (this.form.invalid || !end || this.saving()) {
+    if (this.form.invalid || !end || this.saving() || this.planning()) {
       return;
     }
 
+    // What was shown: those moving go where chosen, the rest are cancelled. A booking made
+    // since is a 409 to look at, when nothing was to be cancelled. Without a plan (it couldn't
+    // be looked up), nothing moves and any booking in the way is a 409.
+    const choice = this.bookings()?.choice() ?? { moves: [], cancelled: 0 };
     this.saving.set(true);
     this.error.set(null);
     this.blocks
@@ -176,21 +144,25 @@ export class TakeOutOfUse implements OnInit {
         startDateTime: new Date().toISOString(),
         endDateTime: end.toISOString(),
         reason: this.form.controls.reason.value.trim(),
-        // Only what was counted and shown: a booking made since then is a 409 to look at.
-        cancelReservations: (this.affected() ?? 0) > 0,
+        moves: choice.moves,
+        cancelReservations: choice.cancelled > 0,
       })
       .pipe(finalize(() => this.saving.set(false)))
       .subscribe({
-        next: (block) => this.closed.emit(block),
+        next: (block) => this.closed.emit({ block, choice }),
         error: (error: unknown) => {
           this.error.set(
             error instanceof ApiError && error.status !== 0 && error.status < 500
               ? (error.detail ?? error.title)
               : $localize`:@@takeOutOfUse.failed:It could not be closed. Check your connection and try again.`,
           );
-          // Someone booked meanwhile: count again, so the next try says how many go.
-          if (error instanceof ApiError && error.code === 'block-overlaps-reservations') {
-            this.recount.next();
+          // Someone booked or moved something meanwhile: plan again, so the next try is right.
+          if (
+            error instanceof ApiError &&
+            (error.code === 'block-overlaps-reservations' ||
+              error.code === 'block-move-unavailable')
+          ) {
+            this.bookings()?.refresh();
           }
         },
       });

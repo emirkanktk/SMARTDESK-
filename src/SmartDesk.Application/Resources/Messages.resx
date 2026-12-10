@@ -141,6 +141,15 @@
   <data name="Blocks_MaxDuration" xml:space="preserve">
     <value>A block can last at most {0} days.</value>
   </data>
+  <data name="Blocks_MoveToClosed" xml:space="preserve">
+    <value>A booking can't move to the resource being closed.</value>
+  </data>
+  <data name="Blocks_MoveTwice" xml:space="preserve">
+    <value>A booking can move to one place only.</value>
+  </data>
+  <data name="Blocks_MoveUnavailable" xml:space="preserve">
+    <value>A booking can't move to {0} any more: it's no longer free or right for it. See where the bookings go now, and try again.</value>
+  </data>
   <data name="Blocks_OverlapsBlock" xml:space="preserve">
     <value>{0} is already blocked for part of that time.</value>
   </data>
@@ -149,6 +158,9 @@
   </data>
   <data name="Blocks_StartInPast" xml:space="preserve">
     <value>A block can't start in the past.</value>
+  </data>
+  <data name="Blocks_TooManyMoves" xml:space="preserve">
+    <value>A block can move at most {0} bookings.</value>
   </data>
   <data name="Booking_Blocked" xml:space="preserve">
     <value>{0} is blocked for part of that time: {1}</value>
@@ -995,6 +1007,9 @@
   </data>
   <data name="Push_Inbox_CancelledByBlock" xml:space="preserve">
     <value>{0} closed a resource, so a booking you're on was cancelled</value>
+  </data>
+  <data name="Push_Inbox_MovedByBlock" xml:space="preserve">
+    <value>{0} closed a resource, so a booking you're on moved</value>
   </data>
   <data name="Push_Inbox_IssueResolved" xml:space="preserve">
     <value>The problem you reported is resolved</value>

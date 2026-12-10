@@ -7,7 +7,8 @@ namespace SmartDesk.Application.Features.Resources.Commands.UpdateResource;
 
 // Full replace of the mutable fields (PUT semantics): omitted features means "no features",
 // and an omitted CheckInRequired means check-in is off.
-// Setting Status to Inactive/Maintenance stops new bookings; existing reservations are kept.
+// Setting Status to Inactive/Maintenance stops new bookings, and is refused while bookings on
+// it are still to come (ADR-0024): they're cancelled or moved first, e.g. by a block (ADR-0070).
 // Switching check-in on or off applies as ADR-0030 describes: bookings already made don't
 // start needing a check-in, and none is released while it's off.
 public sealed record UpdateResourceCommand(

@@ -115,7 +115,7 @@ public sealed class MeetingInvitations(
     // the context for the caller's save. `senderId` is null when nobody caused it (a release);
     // `reason` is why someone can't come, for a MeetingDeclined or SeriesDeclined. `series`, for
     // a Series* message: the repeating meeting it's about, from `reservation`'s date on
-    // (ADR-0035).
+    // (ADR-0035). `formerResourceName`, for a MovedByBlock message: where it was (ADR-0070).
     public IReadOnlyList<InboxMessage> Write(
         InboxMessageKind kind,
         IEnumerable<Guid> recipients,
@@ -123,7 +123,8 @@ public sealed class MeetingInvitations(
         string resourceName,
         Guid? senderId,
         string? reason = null,
-        ReservationSeries? series = null)
+        ReservationSeries? series = null,
+        string? formerResourceName = null)
     {
         var now = timeProvider.GetUtcNow().UtcDateTime;
         var messages = recipients
@@ -141,6 +142,7 @@ public sealed class MeetingInvitations(
                 Reason = reason,
                 SeriesId = series?.Id,
                 Series = series,
+                FormerResourceName = formerResourceName,
                 CreatedAt = now,
             })
             .ToList();

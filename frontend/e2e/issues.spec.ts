@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import { apiAs, expect, test } from './support';
+import { apiAs, expect, retire, test } from './support';
 
 /** The path of an absolute link from the API, so the page keeps the test's base URL. */
 const path = (url: string) => url.replace(/^https?:\/\/[^/]+/, '');
@@ -81,27 +81,53 @@ test('a problem reported at the door is known to the next person, and its report
   await expect(ayse.getByText(`${resource.name} · Projector, reported`).first()).toBeVisible();
 });
 
-// Following a report up (ADR-0037, ADR-0038): it reaches the admin's screen as it's made, the
-// resource is closed while it's fixed, which cancels the booking in that time and tells its
-// owner why, and once it's resolved the resource is opened again.
+// Following a report up (ADR-0037, ADR-0038, ADR-0070): it reaches the admin's screen as it's
+// made, the resource is closed while it's fixed - the bookings in that time moving to a place
+// like it, or cancelled, and their owners told where and why - and once it's resolved the
+// resource is opened again.
 test('a report comes in live, its resource is closed while it is fixed, and opened again', async ({
+  admin,
   resource,
   open,
 }) => {
-  // Mehmet's booking in half an hour: closing the resource until tomorrow evening cancels it.
-  const mehmetApi = await apiAs('mehmet');
-  const start = new Date(Date.now() + 30 * 60_000);
-  const booked = await mehmetApi.post('reservations', {
+  // A spare room like it, on the same floor: the first place its bookings could go.
+  const { resourceTypeId } = (await (await admin.get(`resources/${resource.id}`)).json()) as {
+    resourceTypeId: string;
+  };
+  const created = await admin.post('resources', {
     data: {
-      resourceId: resource.id,
-      startDateTime: start.toISOString(),
-      endDateTime: new Date(start.getTime() + 30 * 60_000).toISOString(),
-      note: null,
-      reminderMinutes: null,
+      name: `${resource.name} spare`,
+      resourceTypeId,
+      capacity: 4,
+      location: 'E2E floor',
+      description: 'Created by a browser test.',
+      features: [],
+      teamIds: [],
     },
   });
-  expect(booked.status(), 'book it').toBe(201);
-  const booking = (await booked.json()) as { id: string };
+  expect(created.status(), 'create the spare room').toBe(201);
+  const spare = (await created.json()) as { id: string; name: string };
+
+  // Mehmet's booking in half an hour and Ayşe's in two: closing the resource until tomorrow
+  // evening moves his to the spare room, and cancels hers, as the admin chooses.
+  const mehmetApi = await apiAs('mehmet');
+  const ayseApi = await apiAs('ayse');
+  async function book(api: typeof mehmetApi, minutesAhead: number): Promise<string> {
+    const start = new Date(Date.now() + minutesAhead * 60_000);
+    const booked = await api.post('reservations', {
+      data: {
+        resourceId: resource.id,
+        startDateTime: start.toISOString(),
+        endDateTime: new Date(start.getTime() + 30 * 60_000).toISOString(),
+        note: null,
+        reminderMinutes: null,
+      },
+    });
+    expect(booked.status(), 'book it').toBe(201);
+    return ((await booked.json()) as { id: string }).id;
+  }
+  const mehmets = await book(mehmetApi, 30);
+  const ayses = await book(ayseApi, 120);
 
   const page = await open('admin');
   page.on('dialog', (dialog) => void dialog.accept());
@@ -109,7 +135,6 @@ test('a report comes in live, its resource is closed while it is fixed, and open
   await expect(page.getByRole('heading', { name: 'Reported problems' })).toBeVisible();
 
   // Ayşe reports at the door; it's on the admin's screen at once, with a toast.
-  const ayseApi = await apiAs('ayse');
   const reported = await ayseApi.post(`resources/${resource.id}/issues`, {
     multipart: {
       category: 'AirConditioning',
@@ -124,19 +149,40 @@ test('a report comes in live, its resource is closed while it is fixed, and open
   const card = page.locator('.issue', { hasText: resource.name });
   await expect(card).toContainText('Too hot to sit in');
 
-  // Closed until the end of tomorrow: Mehmet's booking goes, and he's told why.
+  // Closed until the end of tomorrow: the form shows where each booking goes, earliest first.
   await card.getByRole('button', { name: 'Take it out of use' }).click();
   await card.getByLabel('the end of tomorrow').check();
-  await expect(
-    card.getByText('1 booking in that time is cancelled', { exact: false }),
-  ).toBeVisible();
+  await expect(card.getByText('Bookings in that time: 2.', { exact: false })).toBeVisible();
+  const places = card.locator('select.place');
+  await expect(places).toHaveCount(2);
+  await expect(places.nth(0)).toHaveValue(spare.id);
+  await places.nth(1).selectOption({ label: 'Cancel it' });
   await card.getByRole('button', { name: 'Close it' }).click();
+  await expect(page.getByText('Bookings moved: 1, cancelled: 1.', { exact: false })).toBeVisible();
   await expect(card.locator('.closed')).toContainText('Closed until');
-  const cancelled = (await (await mehmetApi.get(`reservations/${booking.id}`)).json()) as {
+
+  // Mehmet's booking is in the spare room now, and he's told where it went and why.
+  const moved = (await (await mehmetApi.get(`reservations/${mehmets}`)).json()) as {
+    status: string;
+    resourceId: string;
+  };
+  expect(moved).toMatchObject({ status: 'Confirmed', resourceId: spare.id });
+  const mehmet = await open('mehmet');
+  await mehmet.goto('/inbox');
+  await expect(
+    mehmet.getByText("closed a resource, so a booking you're on moved").first(),
+  ).toBeVisible();
+  await expect(
+    mehmet.getByText(`${resource.name} → ${spare.name}`, { exact: false }).first(),
+  ).toBeVisible();
+  await expect(mehmet.getByText('Air conditioning: Too hot to sit in').first()).toBeVisible();
+
+  // Ayşe's is cancelled, and she's told why.
+  const cancelled = (await (await ayseApi.get(`reservations/${ayses}`)).json()) as {
     status: string;
   };
   expect(cancelled.status).toBe('Cancelled');
-  const told = (await (await mehmetApi.get('inbox')).json()) as {
+  const told = (await (await ayseApi.get('inbox')).json()) as {
     kind: string;
     reason: string | null;
   }[];
@@ -162,6 +208,7 @@ test('a report comes in live, its resource is closed while it is fixed, and open
   const ayseInbox = (await (await ayseApi.get('inbox')).json()) as { kind: string }[];
   expect(ayseInbox.some((m) => m.kind === 'IssueResolved')).toBe(true);
 
+  await retire(admin, spare.id);
   await mehmetApi.dispose();
   await ayseApi.dispose();
 });

@@ -35,6 +35,10 @@ public sealed record InboxMessageDto(
     // its reporter wrote, it says "the TV in Board Room you reported on 5 Oct is fixed".
     public IssueCategory? IssueCategory { get; init; }
 
+    // Where the booking of a MovedByBlock message was before its resource closed (ADR-0070):
+    // "Meeting Room C is closed, so it's in Meeting Room A now".
+    public string? FormerResourceName { get; init; }
+
     public static readonly Expression<Func<InboxMessage, InboxMessageDto>> Projection = m => new InboxMessageDto(
         m.Id, m.RecipientId, m.Kind, m.ReservationId, m.SenderId, m.ResourceName, m.StartDateTime, m.EndDateTime, m.Note, m.Reason, m.CreatedAt, m.ReadAt)
     {
@@ -42,6 +46,7 @@ public sealed record InboxMessageDto(
             ? null
             : new ReservationSeriesDto(m.Series.Id, m.Series.Frequency, m.Series.Interval, m.Series.DaysOfWeek, m.Series.Until, m.Series.TimeZone),
         IssueCategory = m.IssueCategory,
+        FormerResourceName = m.FormerResourceName,
     };
 
     // For messages just written, compiled once (after Projection, which it needs).

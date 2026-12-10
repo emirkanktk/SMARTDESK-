@@ -12,8 +12,9 @@ import { ReservationHubService } from '../../core/services/reservation-hub.servi
 import { ResourceBlockService } from '../../core/services/resource-block.service';
 import { Icon } from '../../shared/components/icon/icon';
 import { addDays } from '../../shared/utils/date-time';
+import { closureOutcome } from '../resource-blocks/closure-bookings/closure-bookings';
 import { IssuePhoto } from './issue-photo/issue-photo';
-import { TakeOutOfUse } from './take-out-of-use/take-out-of-use';
+import { Closed, TakeOutOfUse } from './take-out-of-use/take-out-of-use';
 
 /** Which reports the list shows: the ones still to fix unless asked otherwise. */
 export type StatusFilter = 'unresolved' | IssueStatus | 'all';
@@ -34,8 +35,9 @@ interface Item {
  * Problems reported at the resources the user looks after (ADR-0037): every one for an Admin,
  * those on their team's own resources for a Manager. Still to fix first, the ones that make a
  * resource unusable on top. Each can be taken up and resolved, which tells whoever reported
- * it; and its resource can be closed until a chosen time, cancelling the bookings in it
- * (ADR-0038), then opened again. New reports and changes come in live.
+ * it; and its resource can be closed until a chosen time (ADR-0038), its bookings in that time
+ * moving to places like it or cancelled (ADR-0070), then opened again. New reports and changes
+ * come in live.
  */
 @Component({
   imports: [Icon, IssuePhoto, TakeOutOfUse],
@@ -203,20 +205,20 @@ export class Issues implements OnInit {
       });
   }
 
-  protected onClosed(issue: IssueReport, block: ResourceBlock): void {
+  protected onClosed(issue: IssueReport, { block, choice }: Closed): void {
     this.closing.set(null);
     this.closures.update((list) => [...list, block]);
     this.now.set(Date.now());
-    this.notifications.success(
-      $localize`:@@issues.closed:${issue.resourceName}:resource: is closed until ${this.when(block.endDateTime)}:time:.`,
-    );
+    const closed = $localize`:@@issues.closed:${issue.resourceName}:resource: is closed until ${this.when(block.endDateTime)}:time:.`;
+    const outcome = closureOutcome(choice);
+    this.notifications.success(outcome ? `${closed} ${outcome}` : closed);
   }
 
   /** Lifts the closure early, once the problem is fixed: it can be booked again at once. */
   protected reopen(block: ResourceBlock): void {
     if (
       confirm(
-        $localize`:@@issues.reopenConfirm:Open ${block.resourceName}:resource: for booking again now? Bookings cancelled when it was closed stay cancelled.`,
+        $localize`:@@issues.reopenConfirm:Open ${block.resourceName}:resource: for booking again now? Bookings moved or cancelled when it was closed stay as they are.`,
       )
     ) {
       this.lift(block);

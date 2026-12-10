@@ -429,6 +429,34 @@ describe('Inbox', () => {
     expect(message.querySelector('app-meeting-answer')).toBeNull();
   });
 
+  it('tells everyone on a booking where it moved when its resource closed, and why (ADR-0070)', async () => {
+    list.mockReturnValue(
+      of([
+        inboxMessage({
+          id: 'm-moved',
+          kind: 'MovedByBlock',
+          senderName: 'Selin Kaya',
+          reservationId: 'rsv-moved',
+          resourceName: 'Meeting Room B',
+          formerResourceName: 'Board Room',
+          reason: 'Air conditioning: too hot to sit in',
+        }),
+      ]),
+    );
+    await render();
+    const [message] = messages();
+
+    expect(headlines()).toEqual(["Selin Kaya closed a resource, so a booking you're on moved"]);
+    expect(text(message.querySelector('.meeting')!)).toBe(
+      'Board Room → Meeting Room B · Mon 5 Oct, 10:00-11:00',
+    );
+    expect(text(message.querySelector('.note')!)).toBe('Air conditioning: too hot to sit in');
+    const link = message.querySelector<HTMLAnchorElement>('.actions a')!;
+    expect(text(link)).toBe('See the booking');
+    expect(link.getAttribute('href')).toBe('/reservations/rsv-moved/edit');
+    expect(message.querySelector('app-meeting-answer')).toBeNull();
+  });
+
   it('tells someone waiting that the time freed up and is theirs, with a way to it (ADR-0043)', async () => {
     list.mockReturnValue(
       of([

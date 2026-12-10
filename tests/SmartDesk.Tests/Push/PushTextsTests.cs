@@ -200,4 +200,23 @@ public sealed class PushTextsTests
 
         Compose(arrived with { Note = null }, English).Body.Should().Be("Ayşe Yılmaz, 14:00");
     }
+
+    [Fact]
+    public void A_booking_moved_off_a_closed_resource_says_from_where_to_where_and_why()
+    {
+        var moved = Message(InboxMessageKind.MovedByBlock, reason: "TV: the screen flickers") with
+        {
+            ResourceName = "Meeting Room A",
+            FormerResourceName = "Meeting Room C",
+        };
+
+        var turkish = Compose(moved, Turkish);
+        var english = Compose(moved, English);
+
+        turkish.Title.Should().Be("Zeynep Kaya bir kaynağı kapattı; dahil olduğunuz bir rezervasyon taşındı");
+        turkish.Body.Should().Be("Meeting Room C → Meeting Room A, 21 Eki Çar 14:00–15:00. TV: the screen flickers");
+        english.Title.Should().Be("Zeynep Kaya closed a resource, so a booking you're on moved");
+        english.Body.Should().Be("Meeting Room C → Meeting Room A, 21 Oct Wed 14:00–15:00. TV: the screen flickers");
+        english.Url.Should().Be(PushTexts.InboxUrl);
+    }
 }

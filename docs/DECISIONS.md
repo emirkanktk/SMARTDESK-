@@ -2542,3 +2542,65 @@ new tables.
     wherever the host sent it.
   - The welcome reaches a lobby screen within half a minute, at its next ask.
   - A visitor's name is kept for a month after their visit, seen by their host and the Admins.
+
+## ADR-0070: A closed resource's bookings move to a place like it, instead of being cancelled
+
+**Decision** (amends ADR-0038):
+- **Shown before it's closed.** `GET /api/resource-blocks/plan` lists, for a resource and a
+  window, each booking in it - `Confirmed` or `Pending`, earliest first - with where it would
+  go and up to six places it could. Both closing screens show it under their form before they
+  save: taking a resource out of use from a problem report (ADR-0038) and Blocked windows. Each
+  row offers its places, best first, and **Cancel it**; a booking under way, or one nothing like
+  it is free for, says it's cancelled. The plan is asked for again a quarter of a second after
+  the resource or the window stops changing, a choice already made is kept while its place is
+  still offered, and nothing can be saved while a plan is on its way.
+- **A place like it.** Another resource of the same type, `Active`, that whoever closes it may
+  book, free of bookings and blocks for the booking's whole time, with room for its owner and
+  everyone invited, and one they all may use (ADR-0022). Best first: the fewest of the closed
+  resource's features missing, then in the same location, then the sizes as for a booking's
+  suggestions (ADR-0042) - at least as big, the smallest first, then the smaller ones. The dates
+  of a repeating booking go where its earlier dates went, when that's free.
+- **Moved with the block, in one transaction.** `POST /api/resource-blocks` takes `moves`,
+  `[{ reservationId, resourceId }]`, 2000 at most; `cancelReservations` cancels the rest, as
+  before. Under the locks, each move is checked again by the same rules - `BookingMoves` makes
+  both the plan and this check, so they can't disagree - and one that can't be made any more is
+  a 409, `block-move-unavailable`, with nothing changed: the screen says so and plans again. A
+  place the caller may not use is a 404 (ADR-0022). The move of a booking that has left the
+  window since is skipped.
+- **The same booking, somewhere else.** Only its resource changes: its times, owner, note, people
+  and their answers, and its status - one waiting for approval still waits - stay. It takes the
+  new place's check-in rule, and a check-in already made is undone, as when its owner moves it
+  (ADR-0030). The booking rules aren't asked again: a type's rules are the same for each of its
+  resources (ADR-0046), and they were met when it was booked.
+- **Everyone on it hears where and why.** The owner and everyone invited, but not whoever closed
+  it, get a `MovedByBlock` inbox message - "Selin Kaya closed a resource, so a booking you're on
+  moved", "Meeting Room C → Meeting Room A", and the block's reason - and a push saying the same
+  (ADR-0056). Every screen hears `ReservationUpdated`. The message keeps where the booking was
+  in a column of its own, `InboxMessages.FormerResourceName` (migration `AddMovedBookings`).
+- **Locks in one order.** The bookings first, one by one in id order, as before (ADR-0038);
+  then the closed resource and every place a booking moves to, in one statement that locks them
+  in the order of their ids (`LockResourcesForBookingAsync`). Two closures moving bookings onto
+  each other's resources at the same moment take the locks in the same order, so one waits for
+  the other instead of a deadlock.
+
+**Why:**
+- A room that breaks in the morning shouldn't wipe out the day's meetings while the one next
+  door is free. ADR-0038 cancelled them all, and each owner had to book again - often the free
+  room the admin could already see.
+- Shown first and chosen per booking: the person closing it knows the office - a client meeting
+  may need the bigger room, a booking may not be worth moving - and nothing happens that they
+  didn't see.
+- Checked again under the locks: between the plan and the save, someone may book the place a
+  booking was to go to. A 409 and a new plan beat a booking moved onto another.
+- The same type only: a meeting can't move to a desk, and the type's rules hold for every one of
+  its resources, so nothing about the booking needs asking again.
+- `Maintenance` still waits for the bookings to go (ADR-0024): a block is how a resource closes
+  with its bookings, and now how they move.
+- **Trade-offs:**
+  - The owner isn't asked: the booking moves, and they hear about it afterwards. A place they'd
+    rather not have can be changed or cancelled like any booking.
+  - Each booking is placed on its own: the dates of a series stay together only where one place
+    is free for each of them, and a booking under way can't move - it's cancelled, as before.
+  - With `cancelReservations`, a booking made between the plan and the save is cancelled with
+    the rest, as in ADR-0038; when everything moves, it's a 409 and a new plan.
+  - Opening the resource again early doesn't move the bookings back.

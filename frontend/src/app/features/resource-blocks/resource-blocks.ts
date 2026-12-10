@@ -1,5 +1,14 @@
 import { formatDate } from '@angular/common';
-import { Component, DestroyRef, LOCALE_ID, computed, inject, input, signal } from '@angular/core';
+import {
+  Component,
+  DestroyRef,
+  LOCALE_ID,
+  computed,
+  inject,
+  input,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -42,6 +51,7 @@ import { keepDurationWhenStartMoves } from '../../shared/utils/keep-duration';
 import { applyServerErrors } from '../../shared/utils/server-errors';
 import { RANGE_MESSAGES, dateRangeValidator } from '../../shared/validators/date-range.validator';
 import { resourceStatusLabel, resourceTypeLabel } from '../../core/i18n/labels';
+import { ClosureBookings, closureOutcome } from './closure-bookings/closure-bookings';
 
 const L = RESOURCE_BLOCK_LIMITS;
 const DEFAULT_DAYS = 28;
@@ -73,11 +83,12 @@ interface ResourceGroup {
 /**
  * Admin screen for blocked windows (`/admin/blocks`): take a resource out of booking for one
  * window, and see or remove the blocks in a date range. The range and resource filter live
- * in the query string. The API refuses a block that overlaps another block or a Confirmed
- * reservation; this screen shows why, and links to those reservations.
+ * in the query string. The bookings already in the window are shown before it's saved, each
+ * moving to a free place like it or cancelled (ADR-0070). The API refuses a block that overlaps
+ * another block, or bookings that arrived since; this screen shows why, and links to them.
  */
 @Component({
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, RouterLink, ClosureBookings],
   selector: 'app-resource-blocks',
   styleUrl: './resource-blocks.scss',
   templateUrl: './resource-blocks.html',
@@ -212,6 +223,33 @@ export class ResourceBlocks {
   });
   protected readonly reasonLength = computed(() => this.formValue().reason.length);
 
+  /**
+   * The resource and window the new block would take, once they're valid: the bookings in it
+   * are planned for (ADR-0070).
+   */
+  protected readonly planned = computed(
+    () => {
+      const value = this.formValue();
+      const start = fromDateTimeLocal(value.startDateTime);
+      const end = fromDateTimeLocal(value.endDateTime);
+      const { startDateTime, endDateTime } = this.form.controls;
+      const valid = startDateTime.valid && endDateTime.valid && !this.form.errors;
+      return value.resourceId && start && end && valid
+        ? { resourceId: value.resourceId, start, end }
+        : null;
+    },
+    {
+      equal: (a, b) =>
+        a?.resourceId === b?.resourceId &&
+        a?.start.getTime() === b?.start.getTime() &&
+        a?.end.getTime() === b?.end.getTime(),
+    },
+  );
+  /** The bookings in that window and where each goes. */
+  private readonly bookings = viewChild(ClosureBookings);
+  /** Still working out where they go: nothing to save yet. */
+  protected readonly planning = computed(() => this.bookings()?.loading() ?? false);
+
   /** Earliest value offered by the start picker, on the quarter-hour grid its step expects. */
   protected readonly minStart = toDateTimeLocal(floorToQuarterHour());
 
@@ -286,9 +324,15 @@ export class ResourceBlocks {
       return;
     }
 
+    if (this.planning()) {
+      return;
+    }
+
     const value = this.form.getRawValue();
     const start = fromDateTimeLocal(value.startDateTime)!;
     const end = fromDateTimeLocal(value.endDateTime)!;
+    // What was shown: those moving go where chosen, the rest are cancelled (ADR-0070).
+    const choice = this.bookings()?.choice() ?? { moves: [], cancelled: 0 };
     this.saving.set(true);
     this.formError.set(null);
     this.conflict.set(null);
@@ -298,13 +342,15 @@ export class ResourceBlocks {
         startDateTime: start.toISOString(),
         endDateTime: end.toISOString(),
         reason: value.reason.trim(),
+        moves: choice.moves,
+        cancelReservations: choice.cancelled > 0,
       })
       .pipe(finalize(() => this.saving.set(false)))
       .subscribe({
         next: (block) => {
-          this.notifications.success(
-            $localize`:@@blocks.created:${block.resourceName}:resource: is blocked for ${this.when(new Date(block.startDateTime), new Date(block.endDateTime))}:when:.`,
-          );
+          const created = $localize`:@@blocks.created:${block.resourceName}:resource: is blocked for ${this.when(new Date(block.startDateTime), new Date(block.endDateTime))}:when:.`;
+          const outcome = closureOutcome(choice);
+          this.notifications.success(outcome ? `${created} ${outcome}` : created);
           if (this.isInView(block)) {
             this.blocks.update((list) => [...list, block]);
           }
@@ -402,6 +448,10 @@ export class ResourceBlocks {
     }
     if (error instanceof ApiError && error.status === 409) {
       const message = error.detail ?? error.title;
+      // Someone booked or moved something meanwhile: plan again, so the next try is right.
+      if (error.code === 'block-overlaps-reservations' || error.code === 'block-move-unavailable') {
+        this.bookings()?.refresh();
+      }
       // Two 409s, told apart by their code (the wording depends on the language): another
       // block, or Confirmed reservations the admin has to cancel or move first.
       const reservations =

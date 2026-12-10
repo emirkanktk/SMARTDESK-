@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 using SmartDesk.Application.Features.ResourceBlocks.Commands.CreateResourceBlock;
 using SmartDesk.Application.Features.ResourceBlocks.Commands.DeleteResourceBlock;
 using SmartDesk.Application.Features.ResourceBlocks.Common;
+using SmartDesk.Application.Features.ResourceBlocks.Queries.GetClosurePlan;
 using SmartDesk.Application.Features.ResourceBlocks.Queries.GetResourceBlocks;
 using SmartDesk.Domain.Constants;
 
@@ -19,6 +20,19 @@ public sealed class ResourceBlocksController(ISender sender) : ControllerBase
     [ProducesResponseType<HttpValidationProblemDetails>(StatusCodes.Status400BadRequest)]
     public Task<IReadOnlyList<ResourceBlockDto>> GetInRange(
         [FromQuery] GetResourceBlocksQuery query,
+        CancellationToken cancellationToken) =>
+        sender.Send(query, cancellationToken);
+
+    // What closing a resource for a window would do to its bookings, and where each could move
+    // (ADR-0070), for whoever may block it.
+    [HttpGet("plan")]
+    [Authorize(Roles = Roles.AdminOrManager)]
+    [ProducesResponseType<ClosurePlanDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType<HttpValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public Task<ClosurePlanDto> GetPlan(
+        [FromQuery] GetClosurePlanQuery query,
         CancellationToken cancellationToken) =>
         sender.Send(query, cancellationToken);
 

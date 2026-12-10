@@ -189,13 +189,14 @@ the booking it's about.
 |---|---|---|
 | Id | Guid | version 7, so ids sort like `CreatedAt` |
 | RecipientId | Guid | an account id; no FK across the Identity boundary |
-| Kind | InboxMessageKind | MeetingInvitation / MeetingChanged / MeetingCancelled / MeetingUninvited / MeetingAccepted / MeetingDeclined / MeetingExtended (ADR-0033) / SeriesInvitation / SeriesCancelled / SeriesAccepted / SeriesDeclined (ADR-0035) / IssueResolved (ADR-0037) / CancelledByBlock (ADR-0038) / VisitorArrived (ADR-0069: the visitor's name as `ResourceName`, their company as `Note`, both times when they arrived) |
+| Kind | InboxMessageKind | MeetingInvitation / MeetingChanged / MeetingCancelled / MeetingUninvited / MeetingAccepted / MeetingDeclined / MeetingExtended (ADR-0033) / SeriesInvitation / SeriesCancelled / SeriesAccepted / SeriesDeclined (ADR-0035) / IssueResolved (ADR-0037) / CancelledByBlock (ADR-0038) / WaitlistBooked (ADR-0043) / ApprovalRequested / BookingApproved / BookingDeclined / ApprovalLapsed (ADR-0049) / VisitorArrived (ADR-0069: the visitor's name as `ResourceName`, their company as `Note`, both times when they arrived) / MovedByBlock (ADR-0070: `ResourceName` is where the booking is now) |
 | SenderId | Guid? | who caused it; null for a release |
 | ReservationId | Guid? | FK → `Reservation.Id`, set null when the booking is deleted |
 | ResourceName | string (200) | the meeting when the message was sent: the room's name, |
 | StartDateTime, EndDateTime | DateTime | its times, |
 | Note | string? (500) | and the organizer's note |
-| Reason | string? (500) | why someone can't come, in a MeetingDeclined or SeriesDeclined; the block's reason in a CancelledByBlock |
+| Reason | string? (500) | why someone can't come, in a MeetingDeclined or SeriesDeclined; the block's reason in a CancelledByBlock or MovedByBlock; why an Admin declined, in a BookingDeclined |
+| FormerResourceName | string? (200) | for a MovedByBlock message: where the booking was before its resource closed (ADR-0070, migration `AddMovedBookings`) |
 | SeriesId | Guid? | FK → `ReservationSeries.Id` (set null), for a Series* message: which series; its times are then the first date it covers |
 | IssueCategory | IssueCategory? | for an IssueResolved message: what the problem was. Its times are then when it was reported and resolved, and its note what the reporter wrote |
 | CreatedAt | DateTime | |

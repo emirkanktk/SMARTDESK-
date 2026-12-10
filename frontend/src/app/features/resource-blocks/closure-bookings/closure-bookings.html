@@ -1,0 +1,64 @@
+@if (loading()) {
+  <p class="summary" role="status" i18n="@@closureBookings.looking">
+    Looking for bookings in that time…
+  </p>
+} @else if (failed()) {
+  <div class="alert-error load-error" role="alert">
+    <span i18n="@@closureBookings.failed">The bookings in that time could not be looked up.</span>
+    <button
+      type="button"
+      class="btn btn-secondary btn-sm"
+      (click)="refresh()"
+      i18n="@@common.tryAgain"
+    >
+      Try again
+    </button>
+  </div>
+} @else if (rows(); as rows) {
+  @if (rows.length === 0) {
+    <p class="summary" role="status" i18n="@@closureBookings.none">
+      Nobody has booked it in that time.
+    </p>
+  } @else {
+    <p class="summary" role="status" i18n="@@closureBookings.intro">
+      Bookings in that time: {{ rows.length }}. Each moves to the place chosen for it, or is
+      cancelled; everyone on them is told where and why.
+    </p>
+    <ul class="bookings">
+      @for (row of rows; track row.booking.reservationId) {
+        <li class="booking">
+          <div class="what">
+            <span class="when">{{ row.when }}</span>
+            <span class="who">{{ row.who }}</span>
+          </div>
+          @if (row.booking.underWay) {
+            <span class="fate" i18n="@@closureBookings.underWay">Under way: cancelled</span>
+          } @else if (row.booking.options.length === 0) {
+            <span class="fate" i18n="@@closureBookings.nowhere"
+              >Nowhere like it is free: cancelled</span
+            >
+          } @else {
+            <select
+              class="input place"
+              [attr.aria-label]="row.label"
+              (change)="choose(row.booking, $event)"
+            >
+              @for (option of row.booking.options; track option.id) {
+                <option [value]="option.id" [selected]="option.id === row.chosen">
+                  {{ optionLabel(option) }}
+                </option>
+              }
+              <option
+                [value]="cancel"
+                [selected]="row.chosen === cancel"
+                i18n="@@closureBookings.cancelIt"
+              >
+                Cancel it
+              </option>
+            </select>
+          }
+        </li>
+      }
+    </ul>
+  }
+}
