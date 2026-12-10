@@ -30,8 +30,16 @@ const floorPage = (location: string) => `/floor-plan?floor=${encodeURIComponent(
 /**
  * Nothing axe finds on the page against WCAG 2.1 AA and its best practices: the faces on the plan
  * and the list of who's here included (ADR-0066), which the screens' own scan seldom meets.
+ * Once the screen has come in: halfway through its rise (page-in), axe reads its colours faded.
  */
 async function scanned(page: Page, theme: string): Promise<void> {
+  await page.waitForFunction(() =>
+    document
+      .getAnimations()
+      .every(
+        (a) => a.playState !== 'running' || a.effect?.getComputedTiming().endTime === Infinity,
+      ),
+  );
   const { violations } = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'best-practice'])
     .analyze();
