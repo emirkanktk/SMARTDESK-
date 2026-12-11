@@ -87,11 +87,12 @@ public sealed class BookingSuggester(
             .Select(b => new { b.StartDateTime, b.EndDateTime })
             .ToListAsync(cancellationToken);
 
-        // For a kind kept to office hours, the hours the office is closed are as good as taken.
+        // The hours the office is shut for a closed day are as good as taken, for any kind
+        // (ADR-0071); for a kind kept to office hours, so are all the hours it's closed.
         var busy = bookings
             .Select(b => (b.StartDateTime.AsUtc(), b.EndDateTime.AsUtc()))
             .Concat(blocks.Select(b => (b.StartDateTime.AsUtc(), b.EndDateTime.AsUtc())))
-            .Concat(limits.OfficeHoursOnly ? limits.Office.ClosedBetween(from, to) : []);
+            .Concat(limits.OfficeHoursOnly ? limits.Office.ClosedBetween(from, to) : limits.Office.ShutBetween(from, to));
         return FreeTimes
             .Nearest(busy, start, end - start, from, to, earliest: now, latest: limits.LatestStart(now), MaxTimes)
             .Select(time => new SuggestedTime(time.Start, time.End))

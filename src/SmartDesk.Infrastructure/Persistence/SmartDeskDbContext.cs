@@ -39,6 +39,7 @@ public class SmartDeskDbContext(DbContextOptions<SmartDeskDbContext> options)
     public DbSet<IssueReportPhoto> IssueReportPhotos => Set<IssueReportPhoto>();
     public DbSet<WaitlistEntry> WaitlistEntries => Set<WaitlistEntry>();
     public DbSet<OfficeHours> OfficeHours => Set<OfficeHours>();
+    public DbSet<ClosedDay> ClosedDays => Set<ClosedDay>();
     public DbSet<CalendarFeed> CalendarFeeds => Set<CalendarFeed>();
     public DbSet<FavoriteResource> FavoriteResources => Set<FavoriteResource>();
     public DbSet<AuditEntry> AuditEntries => Set<AuditEntry>();
@@ -94,6 +95,16 @@ public class SmartDeskDbContext(DbContextOptions<SmartDeskDbContext> options)
                 t.HasCheckConstraint("CK_OfficeHours_OpensBeforeCloses", "\"OpensAt\" < \"ClosesAt\"");
                 t.HasCheckConstraint("CK_OfficeHours_Workdays", "\"Workdays\" BETWEEN 1 AND 127");
             });
+        });
+
+        // The days the office is closed (ADR-0071): one row a day, found by its date - every
+        // booking looks for the ones it falls on. A day that closes early closes after midnight.
+        builder.Entity<ClosedDay>(entity =>
+        {
+            entity.Property(e => e.Name).IsRequired().HasMaxLength(ClosedDayRules.MaxNameLength);
+            entity.HasIndex(e => e.Date).IsUnique();
+            entity.ToTable(t => t.HasCheckConstraint(
+                "CK_ClosedDays_ClosesAfterMidnight", "\"ClosesAt\" IS NULL OR \"ClosesAt\" > '00:00:00'"));
         });
 
         // The history of changes (ADR-0052): written by the saves themselves, never changed, and
@@ -469,6 +480,16 @@ public class SmartDeskDbContext(DbContextOptions<SmartDeskDbContext> options)
         {
             await Database.ExecuteSqlAsync(
                 $"SELECT 1 FROM \"Reservations\" WHERE \"Id\" = {reservationId} FOR UPDATE", cancellationToken);
+        }
+    }
+
+    public async Task LockReservationsAsync(IReadOnlyCollection<Guid> reservationIds, CancellationToken cancellationToken = default)
+    {
+        if (Database.IsNpgsql() && reservationIds.Count > 0)
+        {
+            var ids = reservationIds.Distinct().ToArray();
+            await Database.ExecuteSqlAsync(
+                $"SELECT 1 FROM \"Reservations\" WHERE \"Id\" = ANY({ids}) ORDER BY \"Id\" FOR UPDATE", cancellationToken);
         }
     }
 

@@ -58,12 +58,13 @@ public sealed class ExtendReservationCommandHandler(
                 throw new ConflictException(Messages.Reservations_EndedCantChange);
             }
 
-            // As long as its kind allows, and no later than closing time when it keeps to office
-            // hours (ADR-0046).
+            await db.LockResourceForBookingAsync(reservation.ResourceId, cancellationToken);
+
+            // As long as its kind allows, no later than closing time when it keeps to office
+            // hours (ADR-0046), and not into a closed day (ADR-0071) - asked under the resource's
+            // lock, which closing a day waits for.
             var end = reservation.EndDateTime.AddMinutes(request.Minutes);
             await policy.EnsureCanRunOnAsync(reservation.ResourceId, reservation.StartDateTime, end, cancellationToken);
-
-            await db.LockResourceForBookingAsync(reservation.ResourceId, cancellationToken);
 
             // Only the extra time is a new claim on the resource; its booking checks are the
             // same as for any other, with a clearer word for the most likely clash.

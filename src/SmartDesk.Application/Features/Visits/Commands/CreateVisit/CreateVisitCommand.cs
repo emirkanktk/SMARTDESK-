@@ -4,6 +4,7 @@ using MediatR;
 using Microsoft.EntityFrameworkCore;
 using SmartDesk.Application.Common.Exceptions;
 using SmartDesk.Application.Common.Interfaces;
+using SmartDesk.Application.Features.BookingRules.Common;
 using SmartDesk.Application.Features.Visits.Common;
 using SmartDesk.Application.Resources;
 using SmartDesk.Domain.Entities;
@@ -65,6 +66,13 @@ public sealed class CreateVisitCommandHandler(
         {
             throw new ValidationException([new ValidationFailure(
                 nameof(request.ExpectedAt), string.Format(Messages.Visit_TooFarAhead, VisitRules.MaxDaysAhead))]);
+        }
+
+        // Not while the office is shut for a closed day (ADR-0071): nobody would be there.
+        var office = await OfficeWeeks.ForBookingAsync(db, now, cancellationToken);
+        if (office.ClosureDuring(expectedAt, expectedAt.AddTicks(1)) is { } closure)
+        {
+            throw new ValidationException([new ValidationFailure(nameof(request.ExpectedAt), closure.Refusal)]);
         }
 
         // Still to come: not left, and its visitor still able to say they've arrived.

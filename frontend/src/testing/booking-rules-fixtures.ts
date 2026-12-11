@@ -3,6 +3,7 @@ import {
   OfficeHours,
   ResourceTypeRules,
 } from '../app/core/models/booking-rules.model';
+import { ClosedDay } from '../app/core/models/closed-day.model';
 import { DESK_TYPE } from './resource-fixtures';
 
 /** The browser's own zone, so the office's hours read like the form's local times in any zone. */
@@ -36,10 +37,23 @@ export function fakeKindRules(overrides: Partial<ResourceTypeRules> = {}): Resou
 export function fakeBookingRules(
   types: ResourceTypeRules[] = [],
   officeHours: OfficeHours = fakeOfficeHours(),
+  closedDays: ClosedDay[] = [],
 ): BookingRules {
   return {
     officeHours,
     types,
     bounds: { maxDurationMinutes: 44640, maxDaysAhead: 180, maxActivePerUser: 100 },
+    closedDays,
+  };
+}
+
+/** A day the office is closed: all day, unless it closes early. */
+export function fakeClosedDay(overrides: Partial<ClosedDay> = {}): ClosedDay {
+  return {
+    id: 'closed-1',
+    date: '2026-10-29',
+    name: 'Republic Day',
+    closesAt: null,
+    ...overrides,
   };
 }

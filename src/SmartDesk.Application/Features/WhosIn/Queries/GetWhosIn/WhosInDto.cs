@@ -1,8 +1,12 @@
+using SmartDesk.Application.Features.ClosedDays.Common;
+
 namespace SmartDesk.Application.Features.WhosIn.Queries.GetWhosIn;
 
 // Who's in the office on a day (ADR-0063). HasTeam: the caller is in a team, a Manager's own or
-// an Employee's, so the app offers to show just that team.
-public sealed record WhosInDto(DateOnly Date, string TimeZone, bool HasTeam, IReadOnlyList<OfficePersonDto> People);
+// an Employee's, so the app offers to show just that team. Closed: the closed day it is, when
+// the office is closed or closes early that day (ADR-0071).
+public sealed record WhosInDto(
+    DateOnly Date, string TimeZone, bool HasTeam, IReadOnlyList<OfficePersonDto> People, ClosedDayDto? Closed = null);
 
 // Someone who's in that day, with what they booked or are invited to, earliest first. InMyTeam:
 // they're in the caller's team, the caller included.

@@ -17,12 +17,14 @@ import {
   ResourceTypeRules,
   RuleBounds,
 } from '../../core/models/booking-rules.model';
+import { ClosedDay } from '../../core/models/closed-day.model';
 import { WEEK_DAYS, WeekDay } from '../../core/models/reservation.model';
 import { BookingRulesService } from '../../core/services/booking-rules.service';
 import { NotificationService } from '../../core/services/notification.service';
 import { minutesOf } from '../../shared/utils/booking-rules';
 import { dayName } from '../../shared/utils/recurrence';
 import { applyServerErrors } from '../../shared/utils/server-errors';
+import { ClosedDaysAdmin } from './closed-days/closed-days';
 
 const HOUR_MINUTES = 60;
 const DAY_MINUTES = 24 * HOUR_MINUTES;
@@ -46,13 +48,13 @@ interface KindRow {
 }
 
 /**
- * The rules bookings keep to (`/admin/rules`, ADR-0046): when the office is open, and for each
- * kind of resource how long a booking may last, how far ahead it may start, how many one person
- * may have, and whether it keeps to office hours. Every way of booking keeps to them; bookings
- * already made stay as they are.
+ * The rules bookings keep to (`/admin/rules`, ADR-0046): when the office is open, the days it is
+ * closed (ADR-0071), and for each kind of resource how long a booking may last, how far ahead it
+ * may start, how many one person may have, and whether it keeps to office hours. Every way of
+ * booking keeps to them; bookings already made stay as they are, unless a day is closed.
  */
 @Component({
-  imports: [ReactiveFormsModule],
+  imports: [ClosedDaysAdmin, ReactiveFormsModule],
   selector: 'app-booking-rules',
   styleUrl: './booking-rules.scss',
   templateUrl: './booking-rules.html',
@@ -70,6 +72,10 @@ export class BookingRulesAdmin implements OnInit {
   protected readonly loadFailed = signal(false);
   protected readonly bounds = signal<RuleBounds | null>(null);
   protected readonly kinds = signal<KindRow[]>([]);
+  /** The days the office is closed from its today on, as loaded. */
+  protected readonly closedDays = signal<ClosedDay[]>([]);
+  /** The office's time zone as saved: days are closed on its calendar. */
+  protected readonly officeZone = signal('');
   /** The IANA zones the browser knows, and the office's own even if it doesn't. */
   protected readonly timeZones = signal<string[]>([]);
 
@@ -137,6 +143,7 @@ export class BookingRulesAdmin implements OnInit {
       .subscribe({
         next: (saved) => {
           this.officeForm.markAsPristine();
+          this.officeZone.set(saved.timeZone);
           const hours = saved.description;
           this.notifications.success(
             $localize`:@@rules.officeSaved:Office hours saved: ${hours}:hours:.`,
@@ -268,6 +275,8 @@ export class BookingRulesAdmin implements OnInit {
     const zones = Intl.supportedValuesOf('timeZone');
     this.timeZones.set(zones.includes(office.timeZone) ? zones : [office.timeZone, ...zones]);
     this.bounds.set(rules.bounds);
+    this.closedDays.set(rules.closedDays);
+    this.officeZone.set(office.timeZone);
     this.kinds.set(
       [...rules.types]
         .sort((a, b) =>

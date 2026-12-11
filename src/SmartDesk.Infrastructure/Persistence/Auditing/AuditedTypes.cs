@@ -69,6 +69,10 @@ internal static class AuditedTypes
             label: (_, b) => Times(b.StartDateTime, b.EndDateTime)),
         [typeof(ResourceType)] = Of<ResourceType>(AuditEntityTypes.ResourceType, label: (_, t) => t.Name),
         [typeof(OfficeHours)] = Of<OfficeHours>(AuditEntityTypes.OfficeHours),
+        // A day the office closes, or opens again (ADR-0071), under its date and name.
+        [typeof(ClosedDay)] = Of<ClosedDay>(
+            AuditEntityTypes.ClosedDay,
+            label: (_, d) => string.Create(CultureInfo.InvariantCulture, $"{d.Date:yyyy-MM-dd} {d.Name}")),
         [typeof(FloorPlan)] = Of<FloorPlan>(AuditEntityTypes.FloorPlan, ignore: [nameof(FloorPlan.Data)], label: (_, p) => p.Location),
         // An announcement posted or taken down (ADR-0065), under its title.
         [typeof(Announcement)] = Of<Announcement>(AuditEntityTypes.Announcement, label: (_, a) => a.Title),

@@ -648,6 +648,31 @@ plan by the lift.
   once, however the arrival was said; and the visitor's name goes a month after their day, kept
   out of the history (ADR-0069).
 
+### 39. The office closed for a holiday
+
+- As Ayşe, book Desk 3-01 for 10:00-11:00 on a workday a week or so on, and Board Room for
+  15:00-16:00 the same day.
+- As the admin, **Admin** → **Booking rules** → **Days the office is closed**. Pick that day, why
+  "Founders Day", tick **It closes early** and leave 13:00. Under the form: "Bookings it runs
+  into: 1", the Board Room one, **Cancelled**; the desk at 10:00 isn't there - the morning stays
+  open. Untick it: both are listed now, and the button says **Close it, cancelling or cutting
+  short the bookings (2)**. Press it: "The office is closed on ... Bookings cancelled or cut
+  short: 2.", and the day is listed with **All day**.
+- As Ayşe: two inbox messages, "System Admin closed the office, so a booking you're on was
+  cancelled", with "Founders Day" quoted; with notifications on, her phone says so too.
+  **New reservation** for that day: "The office is closed on ...: Founders Day." under the start,
+  before anything is sent. The **Calendar** says "Closed: Founders Day" under the date and offers
+  no **+** that day; **Who's in** for that day says the office is closed; the dashboard's
+  **Weekly occupancy** says **Closed** over its column.
+- As the admin, **Public holidays in Turkey**, year 2027: sixteen days, the eves from 13:00,
+  19 May with both its names, each with its bookings. **Close the office on the holidays to come
+  (16)** adds them all.
+- Back as the admin, **Open again** on Founders Day for the next demo; the holidays can stay.
+  Point out: the closing is shown before it's saved and nothing happens to a booking the admin
+  didn't see; one rule in the booking policy keeps every way of booking off a closed day - the
+  form, a series, extending, the waiting list, the assistant; and closing takes every resource's
+  lock, so no booking slips in while it's being closed (ADR-0071).
+
 ## Talking points
 
 - **Structure:** standalone components and signals, one folder per screen, typed API clients in

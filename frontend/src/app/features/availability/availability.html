@@ -105,9 +105,13 @@
     </p>
 
     @if (result.resources.length === 0) {
-      <p class="text-muted empty" i18n="@@availability.tryAnother">
-        Try a different time, a shorter range or another type.
-      </p>
+      @if (closure(); as closure) {
+        <p class="empty closed">{{ closure }}</p>
+      } @else {
+        <p class="text-muted empty" i18n="@@availability.tryAnother">
+          Try a different time, a shorter range or another type.
+        </p>
+      }
     } @else {
       <ul class="grid">
         @for (resource of result.resources; track resource.id) {

@@ -129,12 +129,19 @@
 }
 
 .dow,
-.dom {
+.dom,
+.closed-tag {
   display: block;
 }
 
 .dom {
   font-weight: 400;
+}
+
+// A day the office is closed, or closes early (ADR-0071): said in words under the date, muted by
+// .text-muted (this file is close to its style budget).
+.closed-tag {
+  font-size: 0.75rem;
 }
 
 .unavailable .resource-col .name {

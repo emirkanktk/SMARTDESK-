@@ -73,4 +73,13 @@ public enum InboxMessageKind
     // The resource name is where it is now, FormerResourceName where it was, the reason the
     // block's.
     MovedByBlock = 19,
+
+    // To a booking's owner and everyone invited: the office is closed on its day (ADR-0071), so
+    // it was cancelled. The reason is the closed day's name, the times the booking's.
+    CancelledByClosedDay = 20,
+
+    // To a booking's owner and everyone invited: the office closes part way through it - early
+    // on its day, or on the day it runs into (ADR-0071) - so it now ends when the office closes.
+    // The reason is the closed day's name, the times the booking's as they are now.
+    ShortenedByClosedDay = 21,
 }

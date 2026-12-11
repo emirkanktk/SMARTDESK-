@@ -176,4 +176,17 @@ public sealed class GetOfficeWeekQueryHandlerTests : IDisposable
     [InlineData(null, 1, false)]
     public void Validator_takes_known_zones_and_days_this_side_of_the_calendars_ends(string? zone, int year, bool valid) =>
         new GetOfficeWeekQueryValidator().Validate(new GetOfficeWeekQuery(new DateOnly(year, 12, 31), zone)).IsValid.Should().Be(valid);
+
+    [Fact]
+    public async Task A_day_the_office_is_closed_says_so_with_its_name()
+    {
+        await _database.AddClosedDayAsync(Monday.AddDays(2), "Founders' Day eve", new TimeOnly(13, 0));
+        await _database.AddClosedDayAsync(Monday.AddDays(3), "Founders' Day");
+        await _database.AddClosedDayAsync(Monday.AddDays(7), "Next week");
+
+        var week = await WeekAsync(Ayse);
+
+        week.Days.Select(d => d.Closed?.Name).Should().Equal(null, null, "Founders' Day eve", "Founders' Day", null, null, null);
+        week.Days[2].Closed!.ClosesAt.Should().Be(new TimeOnly(13, 0));
+    }
 }

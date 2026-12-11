@@ -35,6 +35,8 @@ const KIND_ICONS: Record<InboxMessageKind, IconName> = {
   ApprovalLapsed: 'clock',
   VisitorArrived: 'badge',
   MovedByBlock: 'arrow-right',
+  CancelledByClosedDay: 'close',
+  ShortenedByClosedDay: 'clock',
 };
 
 /** News of a meeting the reader is still invited to, which they can answer. */
@@ -52,8 +54,8 @@ const ABOUT_AN_ANSWER: readonly InboxMessageKind[] = [
   'SeriesDeclined',
 ];
 /**
- * Messages whose quote is their reason: why someone can't come, why a resource closed, or why
- * an Admin declined a booking (ADR-0049).
+ * Messages whose quote is their reason: why someone can't come, why a resource or the office
+ * closed (ADR-0071), or why an Admin declined a booking (ADR-0049).
  */
 const WITH_A_REASON: readonly InboxMessageKind[] = [
   'MeetingDeclined',
@@ -61,10 +63,13 @@ const WITH_A_REASON: readonly InboxMessageKind[] = [
   'CancelledByBlock',
   'MovedByBlock',
   'BookingDeclined',
+  'CancelledByClosedDay',
+  'ShortenedByClosedDay',
 ];
 /**
  * News of a booking: the reader's own one the waiting list made or an Admin decided on, or one
- * they're on that moved off a resource being closed (ADR-0070).
+ * they're on that moved off a resource being closed (ADR-0070) or was cut short by a closed day
+ * (ADR-0071).
  */
 const ABOUT_A_BOOKING: readonly InboxMessageKind[] = [
   'WaitlistBooked',
@@ -72,6 +77,7 @@ const ABOUT_A_BOOKING: readonly InboxMessageKind[] = [
   'BookingDeclined',
   'ApprovalLapsed',
   'MovedByBlock',
+  'ShortenedByClosedDay',
 ];
 
 interface Item {

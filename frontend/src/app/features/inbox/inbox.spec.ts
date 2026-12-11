@@ -457,6 +457,40 @@ describe('Inbox', () => {
     expect(message.querySelector('app-meeting-answer')).toBeNull();
   });
 
+  it('tells everyone on a booking that a closed day cancelled it or cut it short, and why (ADR-0071)', async () => {
+    list.mockReturnValue(
+      of([
+        inboxMessage({
+          id: 'm-closed',
+          kind: 'CancelledByClosedDay',
+          senderName: 'Selin Kaya',
+          reservationId: 'rsv-closed',
+          reason: 'Republic Day',
+        }),
+        inboxMessage({
+          id: 'm-shortened',
+          kind: 'ShortenedByClosedDay',
+          senderName: 'Selin Kaya',
+          reservationId: 'rsv-shortened',
+          reason: 'Republic Day Eve',
+        }),
+      ]),
+    );
+    await render();
+    const [cancelled, shortened] = messages();
+
+    expect(headlines()).toEqual([
+      "Selin Kaya closed the office, so a booking you're on was cancelled",
+      "Selin Kaya closed the office early, so a booking you're on ends sooner",
+    ]);
+    expect(text(cancelled.querySelector('.note')!)).toBe('Republic Day');
+    expect(cancelled.querySelector('.actions a')).toBeNull();
+    expect(text(shortened.querySelector('.note')!)).toBe('Republic Day Eve');
+    const link = shortened.querySelector<HTMLAnchorElement>('.actions a')!;
+    expect(text(link)).toBe('See the booking');
+    expect(link.getAttribute('href')).toBe('/reservations/rsv-shortened/edit');
+  });
+
   it('tells someone waiting that the time freed up and is theirs, with a way to it (ADR-0043)', async () => {
     list.mockReturnValue(
       of([

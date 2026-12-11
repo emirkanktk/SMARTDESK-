@@ -1167,4 +1167,88 @@
   <data name="Property_Step" xml:space="preserve">
     <value>Adım</value>
   </data>
+  <data name="Rules_DayFormat" xml:space="preserve">
+    <value>d MMMM yyyy dddd</value>
+  </data>
+  <data name="Rules_OfficeClosed" xml:space="preserve">
+    <value>Ofis {0} günü kapalı: {1}.</value>
+  </data>
+  <data name="Rules_OfficeClosesEarly" xml:space="preserve">
+    <value>Ofis {1} günü saat {0} itibarıyla kapalı: {2}.</value>
+  </data>
+  <data name="Rules_DateOfficeClosed" xml:space="preserve">
+    <value>Ofis o gün kapalı: {0}.</value>
+  </data>
+  <data name="Rules_DateOfficeClosesEarly" xml:space="preserve">
+    <value>Ofis o gün saat {0} itibarıyla kapalı: {1}.</value>
+  </data>
+  <data name="ClosedDays_InPast" xml:space="preserve">
+    <value>Geçmiş bir gün kapatılamaz.</value>
+  </data>
+  <data name="ClosedDays_TooFarAhead" xml:space="preserve">
+    <value>Bir gün en fazla {0} gün sonrası için kapatılabilir.</value>
+  </data>
+  <data name="ClosedDays_ClosesAtMidnight" xml:space="preserve">
+    <value>Gece yarısından itibaren kapalı olan gün tüm gün kapalıdır: saati boş bırakın.</value>
+  </data>
+  <data name="ClosedDays_Exists" xml:space="preserve">
+    <value>Ofis {0} günü zaten kapalı.</value>
+  </data>
+  <data name="ClosedDays_HasBookings" xml:space="preserve">
+    <value>Ofisin kapalı olacağı zamana denk gelen {0} rezervasyon var. Önce onlara bakın, sonra iptal edilmeleri ya da kısaltılmalarıyla birlikte kapatın.</value>
+  </data>
+  <data name="ClosedDays_UnknownYear" xml:space="preserve">
+    <value>Türkiye'nin {0} yılı resmi tatilleri henüz belli değil: dini bayramların tarihleri yaklaşık bir yıl önceden açıklanır. Bilinen yıllar: {1}.</value>
+  </data>
+  <data name="Holiday_NewYear" xml:space="preserve">
+    <value>Yılbaşı</value>
+  </data>
+  <data name="Holiday_Sovereignty" xml:space="preserve">
+    <value>Ulusal Egemenlik ve Çocuk Bayramı</value>
+  </data>
+  <data name="Holiday_Labour" xml:space="preserve">
+    <value>Emek ve Dayanışma Günü</value>
+  </data>
+  <data name="Holiday_Youth" xml:space="preserve">
+    <value>Atatürk'ü Anma, Gençlik ve Spor Bayramı</value>
+  </data>
+  <data name="Holiday_Democracy" xml:space="preserve">
+    <value>Demokrasi ve Millî Birlik Günü</value>
+  </data>
+  <data name="Holiday_Victory" xml:space="preserve">
+    <value>Zafer Bayramı</value>
+  </data>
+  <data name="Holiday_RepublicEve" xml:space="preserve">
+    <value>Cumhuriyet Bayramı arifesi</value>
+  </data>
+  <data name="Holiday_Republic" xml:space="preserve">
+    <value>Cumhuriyet Bayramı</value>
+  </data>
+  <data name="Holiday_RamazanEve" xml:space="preserve">
+    <value>Ramazan Bayramı arifesi</value>
+  </data>
+  <data name="Holiday_Ramazan" xml:space="preserve">
+    <value>Ramazan Bayramı {0}. gün</value>
+  </data>
+  <data name="Holiday_KurbanEve" xml:space="preserve">
+    <value>Kurban Bayramı arifesi</value>
+  </data>
+  <data name="Holiday_Kurban" xml:space="preserve">
+    <value>Kurban Bayramı {0}. gün</value>
+  </data>
+  <data name="Push_Inbox_CancelledByClosedDay" xml:space="preserve">
+    <value>{0} ofisi kapattı; dahil olduğunuz bir rezervasyon iptal edildi</value>
+  </data>
+  <data name="Push_Inbox_ShortenedByClosedDay" xml:space="preserve">
+    <value>{0} ofisi erken kapattı; dahil olduğunuz bir rezervasyon daha erken bitiyor</value>
+  </data>
+  <data name="Property_Date" xml:space="preserve">
+    <value>Tarih</value>
+  </data>
+  <data name="Property_ClosesAt" xml:space="preserve">
+    <value>Kapanış saati</value>
+  </data>
+  <data name="Property_Year" xml:space="preserve">
+    <value>Yıl</value>
+  </data>
 </root>

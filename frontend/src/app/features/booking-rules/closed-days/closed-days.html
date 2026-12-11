@@ -1,0 +1,225 @@
+<section class="card" aria-labelledby="closed-days-title">
+  <h2 id="closed-days-title" class="section-title" i18n="@@closedDays.title">
+    Days the office is closed
+  </h2>
+  <p class="text-muted hint" i18n="@@closedDays.hint">
+    Nothing can be booked for a closed day, of any kind. On a day it closes early, only the time
+    from then on is closed. Closing a day cancels the bookings it runs into, or cuts them short, and
+    tells everyone on them why.
+  </p>
+
+  @if (list().length === 0) {
+    <p class="text-muted none" i18n="@@closedDays.none">No closed days to come.</p>
+  } @else {
+    <ul class="days">
+      @for (day of list(); track day.id) {
+        <li class="day">
+          <div class="what">
+            <span class="date">{{ dateOf(day) }}</span>
+            <span class="name">{{ day.name }}</span>
+          </div>
+          <span class="badge">
+            @if (closingTime(day); as time) {
+              <ng-container i18n="@@closedDays.fromTime">From {{ time }}</ng-container>
+            } @else {
+              <ng-container i18n="@@closedDays.allDay">All day</ng-container>
+            }
+          </span>
+          <button
+            type="button"
+            class="btn btn-secondary btn-sm"
+            [disabled]="opening() === day.id"
+            [attr.aria-label]="openLabel(day)"
+            (click)="open(day)"
+            i18n="@@closedDays.open"
+          >
+            Open again
+          </button>
+        </li>
+      }
+    </ul>
+  }
+
+  <form class="add" [formGroup]="form" (ngSubmit)="close()" novalidate>
+    <h3 i18n="@@closedDays.addTitle">Close a day</h3>
+    @if (formError(); as message) {
+      <div class="alert-error" role="alert">{{ message }}</div>
+    }
+
+    <div class="row">
+      <div class="field">
+        <label for="closed-date" i18n="@@closedDays.date">Day</label>
+        <input
+          id="closed-date"
+          class="input"
+          type="date"
+          formControlName="date"
+          [min]="today()"
+          [max]="lastDay()"
+          [class.invalid]="dateError()"
+          [attr.aria-invalid]="!!dateError()"
+          aria-describedby="closed-date-error"
+        />
+        @if (dateError(); as error) {
+          <span id="closed-date-error" class="field-error">{{ error }}</span>
+        }
+      </div>
+      <div class="field">
+        <label for="closed-name" i18n="@@closedDays.name">Why</label>
+        <input
+          id="closed-name"
+          class="input"
+          type="text"
+          formControlName="name"
+          [maxlength]="limits.nameMaxLength"
+          placeholder="Republic Day"
+          i18n-placeholder="@@closedDays.namePlaceholder"
+          [class.invalid]="nameError()"
+          [attr.aria-invalid]="!!nameError()"
+          aria-describedby="closed-name-error"
+        />
+        @if (nameError(); as error) {
+          <span id="closed-name-error" class="field-error">{{ error }}</span>
+        }
+      </div>
+    </div>
+
+    <label class="check-option">
+      <input type="checkbox" formControlName="closesEarly" />
+      <span i18n="@@closedDays.earlyClose">It closes early: the morning stays open</span>
+    </label>
+    @if (value().closesEarly) {
+      <div class="field closes">
+        <label for="closed-at" i18n="@@closedDays.closesAt">Closes at</label>
+        <input
+          id="closed-at"
+          class="input"
+          type="time"
+          step="900"
+          formControlName="closesAt"
+          [class.invalid]="closesAtError()"
+          [attr.aria-invalid]="!!closesAtError()"
+          aria-describedby="closed-at-error"
+        />
+        @if (closesAtError(); as error) {
+          <span id="closed-at-error" class="field-error">{{ error }}</span>
+        }
+      </div>
+    }
+
+    <div class="plan">
+      @if (planning()) {
+        <p class="summary" role="status" i18n="@@closedDays.looking">
+          Looking for bookings that day…
+        </p>
+      } @else if (planFailed()) {
+        <div class="alert-error load-error" role="alert">
+          <span i18n="@@closedDays.planFailed">The bookings that day could not be looked up.</span>
+          <button
+            type="button"
+            class="btn btn-secondary btn-sm"
+            (click)="replan()"
+            i18n="@@common.tryAgain"
+          >
+            Try again
+          </button>
+        </div>
+      } @else if (planRows(); as rows) {
+        @if (rows.length === 0) {
+          <p class="summary" role="status" i18n="@@closedDays.noBookings">
+            No bookings run into it.
+          </p>
+        } @else {
+          <p class="summary" role="status" i18n="@@closedDays.planIntro">
+            Bookings it runs into: {{ rows.length }}. Each is cancelled, or cut short when it starts
+            before the office closes; everyone on them is told why.
+          </p>
+          <ul class="bookings">
+            @for (row of rows; track row.booking.reservationId) {
+              <li class="booking">
+                <div class="what">
+                  <span class="when">{{ row.when }}</span>
+                  <span class="who">{{ row.who }}</span>
+                </div>
+                <span class="fate">{{ row.fate }}</span>
+              </li>
+            }
+          </ul>
+        }
+      }
+    </div>
+
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary" [disabled]="saving() || planning()">
+        @if (saving()) {
+          <ng-container i18n="@@closedDays.closing">Closing…</ng-container>
+        } @else {
+          {{ closeLabel() }}
+        }
+      </button>
+    </div>
+  </form>
+
+  <div class="holidays">
+    <button
+      type="button"
+      class="btn btn-secondary"
+      [attr.aria-expanded]="showHolidays()"
+      aria-controls="holiday-panel"
+      (click)="toggleHolidays()"
+      i18n="@@closedDays.holidaysToggle"
+    >
+      Public holidays in Turkey
+    </button>
+
+    @if (showHolidays()) {
+      <div id="holiday-panel" class="holiday-panel">
+        <div class="field year">
+          <label for="holiday-year" i18n="@@closedDays.year">Year</label>
+          <select id="holiday-year" class="input" (change)="chooseYear($event)">
+            @for (year of holidayYears(); track year) {
+              <option [value]="year" [selected]="year === holidayYear()">{{ year }}</option>
+            }
+          </select>
+        </div>
+
+        @if (holidaysError(); as message) {
+          <div class="alert-error" role="alert">{{ message }}</div>
+        }
+        @if (holidaysLoading()) {
+          <p class="summary" role="status" i18n="@@closedDays.holidaysLoading">
+            Loading the public holidays…
+          </p>
+        } @else if (holidays(); as list) {
+          <ul class="holiday-list">
+            @for (holiday of list; track holiday.date) {
+              <li class="holiday" [class.done]="holiday.added || holiday.past">
+                <div class="what">
+                  <span class="date">{{ dateOf(holiday) }}</span>
+                  <span class="name">{{ holidayName(holiday) }}</span>
+                </div>
+                <span class="state">{{ holidayState(holiday) }}</span>
+              </li>
+            }
+          </ul>
+          <div class="form-actions">
+            @if (holidaysToAdd().length > 0) {
+              <button
+                type="button"
+                class="btn btn-primary"
+                [disabled]="addingHolidays()"
+                (click)="addHolidays()"
+              >
+                {{ addHolidaysLabel() }}
+              </button>
+            } @else {
+              <p class="text-muted summary" i18n="@@closedDays.holidaysNoneLeft">
+                The office is closed on every one of them still to come.
+              </p>
+            }
+          </div>
+        }
+      </div>
+    }
+  </div>
+</section>

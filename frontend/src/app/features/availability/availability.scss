@@ -45,6 +45,11 @@
 .empty {
   padding: var(--space-6) 0;
   text-align: center;
+
+  // Why nothing is free: the office is closed then (ADR-0071).
+  &.closed {
+    font-weight: 600;
+  }
 }
 
 .grid {

@@ -7,6 +7,7 @@ import { OfficeDay, OfficeWeek } from '../../core/models/whos-in.model';
 import { ReservationHubService } from '../../core/services/reservation-hub.service';
 import { WhosInService } from '../../core/services/whos-in.service';
 import { Icon } from '../../shared/components/icon/icon';
+import { closingTime, closureLabel } from '../../shared/utils/closed-days';
 import { addDays, parseDateParam, startOfDay, toDateParam } from '../../shared/utils/date-time';
 
 /** How soon after a booking changes the week is asked for again: changes come in bursts. */
@@ -34,6 +35,10 @@ export interface WeekColumn {
   /** The same in parts, for the tooltip: its number first. */
   peopleText: string;
   teamText: string | null;
+  /** The office is closed that day (ADR-0071): "Closed: Republic Day"; null when it's open. */
+  closedText: string | null;
+  /** The same in a word or two, over the column: "Closed", "Closes 13:00". */
+  closedShort: string | null;
 }
 
 /**
@@ -145,6 +150,8 @@ export class DashboardWeek {
       day.people === 0 ? $localize`:@@week.nobodyTip:Nobody` : peopleWords(day.people);
     const teamText = fromTeam ? $localize`:@@week.fromTeamTip:${team}:count: from your team` : null;
     const when = formatDate(date, 'EEEE d MMMM', this.locale);
+    const closedText = day.closed ? closureLabel(day.closed) : null;
+    const closesAt = day.closed ? closingTime(day.closed) : null;
     return {
       date: day.date,
       weekday: formatDate(date, 'EEE', this.locale),
@@ -157,9 +164,15 @@ export class DashboardWeek {
       rest: day.people - team,
       meIn: day.meIn,
       height: Math.round((day.people / tallest) * 1000) / 10,
-      label: `${when}: ${parts.filter(Boolean).join(', ')}.`,
+      label: `${when}${closedText ? ` (${closedText})` : ''}: ${parts.filter(Boolean).join(', ')}.`,
       peopleText,
       teamText,
+      closedText,
+      closedShort: !day.closed
+        ? null
+        : closesAt
+          ? $localize`:@@week.closesAt:Closes ${closesAt}:time:`
+          : $localize`:@@week.closed:Closed`,
     };
   }
 }

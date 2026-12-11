@@ -45,8 +45,9 @@ public sealed record BookingLimits(
         return LastDayEnds(now) is { } dayEnds && dayEnds - Tick < latest ? dayEnds - Tick : latest;
     }
 
-    // The latest a booking that starts at `start` may run to: as long as its kind allows, and
-    // no later than closing time when it's booked within office hours.
+    // The latest a booking that starts at `start` may run to: as long as its kind allows, no
+    // later than closing time when it's booked within office hours, and never into a closed day
+    // (ADR-0071).
     public DateTime LatestEnd(DateTime start)
     {
         var latest = start + MaxDuration;
@@ -54,6 +55,11 @@ public sealed record BookingLimits(
         {
             var closes = Office.ClosesOn(Office.DateOf(start));
             latest = closes < latest ? closes : latest;
+        }
+
+        if (Office.NextShut(start) is { } shut && shut < latest)
+        {
+            latest = shut;
         }
 
         return latest;
@@ -73,7 +79,13 @@ public sealed record BookingLimits(
             yield return (StartProperty, TooFarAhead(start, now, series: false));
         }
 
-        if (OfficeHoursOnly && !Office.Covers(start, end))
+        // Nothing is booked while the office is shut for a closed day (ADR-0071), whatever the
+        // kind; of a booking under way, only what's still to come is asked about.
+        if (Office.ClosureDuring(start > now ? start : now, end) is { } closure)
+        {
+            yield return (StartProperty, closure.Refusal);
+        }
+        else if (OfficeHoursOnly && !Office.Covers(start, end))
         {
             yield return (StartProperty, OutsideOfficeHours);
         }
@@ -82,6 +94,7 @@ public sealed record BookingLimits(
     // Why a booking that starts at `start` can't run on to `end`; null when it can.
     public string? RunningOnProblem(DateTime start, DateTime end) =>
         end - start > MaxDuration ? TooLong
+        : Office.ClosureDuring(start, end) is { } closure ? closure.Refusal
         : end > LatestEnd(start) ? OutsideOfficeHours
         : null;
 

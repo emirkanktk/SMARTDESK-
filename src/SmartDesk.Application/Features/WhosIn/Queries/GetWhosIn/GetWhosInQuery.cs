@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using SmartDesk.Application.Common.Exceptions;
 using SmartDesk.Application.Common.Extensions;
 using SmartDesk.Application.Common.Interfaces;
+using SmartDesk.Application.Features.ClosedDays.Common;
 using SmartDesk.Application.Features.WhosIn.Common;
 using SmartDesk.Application.Resources;
 using SmartDesk.Domain.Enums;
@@ -111,7 +112,13 @@ public sealed class GetWhosInQueryHandler(
             .OrderBy(p => p.Name, byName)
             .ToList();
 
-        return new WhosInDto(date, zone.Id, currentUser.TeamId is not null, people);
+        var closed = await db.ClosedDays
+            .AsNoTracking()
+            .Where(d => d.Date == date)
+            .Select(ClosedDayDto.Projection)
+            .SingleOrDefaultAsync(cancellationToken);
+
+        return new WhosInDto(date, zone.Id, currentUser.TeamId is not null, people, closed);
     }
 
     private sealed record Booking(

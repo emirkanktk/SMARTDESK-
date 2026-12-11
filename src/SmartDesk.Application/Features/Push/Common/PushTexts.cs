@@ -128,6 +128,8 @@ public static class PushTexts
             InboxMessageKind.IssueResolved => T(culture, nameof(Messages.Push_Inbox_IssueResolved)),
             InboxMessageKind.CancelledByBlock => T(culture, nameof(Messages.Push_Inbox_CancelledByBlock), sender),
             InboxMessageKind.MovedByBlock => T(culture, nameof(Messages.Push_Inbox_MovedByBlock), sender),
+            InboxMessageKind.CancelledByClosedDay => T(culture, nameof(Messages.Push_Inbox_CancelledByClosedDay), sender),
+            InboxMessageKind.ShortenedByClosedDay => T(culture, nameof(Messages.Push_Inbox_ShortenedByClosedDay), sender),
             InboxMessageKind.WaitlistBooked => T(culture, nameof(Messages.Push_Inbox_WaitlistBooked)),
             InboxMessageKind.ApprovalRequested => T(culture, nameof(Messages.Push_Inbox_ApprovalRequested), sender),
             InboxMessageKind.BookingApproved => T(culture, nameof(Messages.Push_Inbox_BookingApproved), sender),
@@ -174,9 +176,10 @@ public static class PushTexts
             when = T(culture, nameof(Messages.Push_SeriesWhen), when);
         }
 
-        // Why someone can't come, why it was declined, why the resource was closed.
+        // Why someone can't come, why it was declined, why the resource or the office was closed.
         var reason = message.Kind is InboxMessageKind.MeetingDeclined or InboxMessageKind.SeriesDeclined
             or InboxMessageKind.BookingDeclined or InboxMessageKind.CancelledByBlock or InboxMessageKind.MovedByBlock
+            or InboxMessageKind.CancelledByClosedDay or InboxMessageKind.ShortenedByClosedDay
             ? message.Reason
             : null;
 

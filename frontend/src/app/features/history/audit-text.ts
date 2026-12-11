@@ -54,6 +54,8 @@ export function entityLabel(entityType: string): string {
       return $localize`:@@history.entity.type:Booking rules of a kind`;
     case 'OfficeHours':
       return $localize`:@@history.entity.officeHours:Office hours`;
+    case 'ClosedDay':
+      return $localize`:@@history.entity.closedDay:Day the office is closed`;
     case 'FloorPlan':
       return $localize`:@@history.entity.floorPlan:Floor plan`;
     case 'IssueReport':
@@ -119,6 +121,15 @@ export function subject(entry: AuditEntry, context: AuditContext): string {
     case 'ResourceType':
       parts.push(entry.label ? resourceTypeLabel(entry.label) : null);
       break;
+    // "2026-10-29 Republic Day" (ADR-0071).
+    case 'ClosedDay': {
+      const [date, ...name] = (entry.label ?? '').split(' ');
+      parts.push(
+        isDate(date) ? formatDate(date, 'EEE d MMM y', context.locale) : entry.label,
+        isDate(date) ? name.join(' ') : null,
+      );
+      break;
+    }
     case 'IssueReport':
       parts.push(resource, entry.label ? issueCategoryLabel(entry.label as IssueCategory) : null);
       break;
@@ -168,6 +179,7 @@ const HIDDEN: Record<string, string[]> = {
   ResourcePhoto: ['ContentType', 'UpdatedAt'],
   FloorPlan: ['ContentType', 'Width', 'Height', 'UpdatedAt'],
   ResourceBlock: ['CreatedByUserId'],
+  ClosedDay: ['CreatedByUserId', 'CreatedAt'],
   Attendee: ['ReservationId'],
   LobbyScreen: ['CreatedAt'],
   // Its author is who posted it, which the entry says.
@@ -255,6 +267,9 @@ function propertyLabel(property: string): string {
       return $localize`:@@history.field.opensAt:Opens`;
     case 'ClosesAt':
       return $localize`:@@history.field.closesAt:Closes`;
+    // A closed day's (ADR-0071).
+    case 'Date':
+      return $localize`:@@history.field.date:Day`;
     case 'Workdays':
       return $localize`:@@history.field.workdays:Working days`;
     case 'Category':
@@ -327,7 +342,12 @@ function value(
   if (/^\d{4}-\d{2}-\d{2}T/.test(raw)) {
     return formatDate(raw, 'EEE d MMM y, HH:mm', context.locale);
   }
-  return raw;
+  return isDate(raw) ? formatDate(raw, 'EEE d MMM y', context.locale) : raw;
+}
+
+/** "2026-10-29": a date without a time, such as a closed day's. */
+function isDate(raw: string | undefined): raw is string {
+  return !!raw && /^\d{4}-\d{2}-\d{2}$/.test(raw);
 }
 
 function statusLabel(entityType: string, raw: string): string {

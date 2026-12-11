@@ -45,6 +45,11 @@ export function inboxHeadline(message: InboxMessage): string {
     // Or it moved to a free place like it instead (ADR-0070).
     case 'MovedByBlock':
       return $localize`:@@inbox.movedByBlock:${sender}:sender: closed a resource, so a booking you're on moved`;
+    // The office was closed for a day (ADR-0071).
+    case 'CancelledByClosedDay':
+      return $localize`:@@inbox.cancelledByClosedDay:${sender}:sender: closed the office, so a booking you're on was cancelled`;
+    case 'ShortenedByClosedDay':
+      return $localize`:@@inbox.shortenedByClosedDay:${sender}:sender: closed the office early, so a booking you're on ends sooner`;
     // What the reader was waiting for freed up, and it's theirs now (ADR-0043).
     case 'WaitlistBooked':
       return $localize`:@@inbox.waitlistBooked:A time you were waiting for freed up, and it's booked for you`;

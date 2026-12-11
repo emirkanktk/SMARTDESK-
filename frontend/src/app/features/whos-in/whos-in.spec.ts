@@ -64,6 +64,7 @@ describe('WhosIn', () => {
     timeZone: 'Europe/Istanbul',
     hasTeam: true,
     people: [ayse, mehmet, okan],
+    closed: null,
   };
 
   let get: ReturnType<typeof vi.fn>;
@@ -182,6 +183,34 @@ describe('WhosIn', () => {
 
     await search('');
     await click(button('Everyone'));
+    expect(names()).toHaveLength(3);
+  });
+
+  it('says when the office is closed that day, or closes early (ADR-0071)', async () => {
+    get.mockReturnValueOnce(
+      of({
+        ...today,
+        people: [],
+        closed: { id: 'c-1', date: '2026-11-26', name: 'Founders Day', closesAt: null },
+      }),
+    );
+    await render();
+
+    expect(text(element.querySelector('.closed-notice')!)).toBe(
+      'The office is closed on Thursday, November 26, 2026: Founders Day.',
+    );
+
+    get.mockReturnValueOnce(
+      of({
+        ...today,
+        closed: { id: 'c-2', date: '2026-11-30', name: 'Eve', closesAt: '13:00:00' },
+      }),
+    );
+    fixture.componentRef.setInput('date', '2026-11-30');
+    await fixture.whenStable();
+    expect(text(element.querySelector('.closed-notice')!)).toBe(
+      'The office closes at 13:00 on Monday, November 30, 2026: Eve.',
+    );
     expect(names()).toHaveLength(3);
   });
 

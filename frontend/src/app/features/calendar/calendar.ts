@@ -3,10 +3,12 @@ import { Component, LOCALE_ID, computed, inject, input, signal } from '@angular/
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Subject, catchError, forkJoin, interval, map, merge, of, switchMap, tap } from 'rxjs';
+import { ClosedDay } from '../../core/models/closed-day.model';
 import { Reservation } from '../../core/models/reservation.model';
 import { ResourceBlock } from '../../core/models/resource-block.model';
 import { Resource, ResourceType } from '../../core/models/resource.model';
 import { AuthService } from '../../core/services/auth.service';
+import { ClosedDaysService } from '../../core/services/closed-days.service';
 import { ReservationHubService } from '../../core/services/reservation-hub.service';
 import { ReservationService } from '../../core/services/reservation.service';
 import { ResourceBlockService } from '../../core/services/resource-block.service';
@@ -24,6 +26,7 @@ import {
   toDateParam,
   toMonthParam,
 } from '../../shared/utils/date-time';
+import { closureLabel } from '../../shared/utils/closed-days';
 import { EventBuffer } from '../../shared/utils/event-buffer';
 import { reservationStatusLabel, resourceTypeLabel } from '../../core/i18n/labels';
 
@@ -41,6 +44,10 @@ interface Day {
   end: Date;
   isToday: boolean;
   isPast: boolean;
+  /** The office is closed that day, or closes early (ADR-0071): "Closed: Republic Day". */
+  closed: string | null;
+  /** Closed all day: nothing to book. */
+  closedAllDay: boolean;
 }
 
 interface Entry {
@@ -122,6 +129,7 @@ export class Calendar {
   private readonly reservationService = inject(ReservationService);
   private readonly resourceService = inject(ResourceService);
   private readonly blockService = inject(ResourceBlockService);
+  private readonly closedDaysService = inject(ClosedDaysService);
   private readonly hub = inject(ReservationHubService);
   private readonly authService = inject(AuthService);
   private readonly router = inject(Router);
@@ -141,6 +149,8 @@ export class Calendar {
   private readonly resources = signal<Resource[]>([]);
   private readonly reservations = signal<Reservation[]>([]);
   private readonly blocks = signal<ResourceBlock[]>([]);
+  /** The days the office is closed in view (ADR-0071), by date. */
+  private readonly closedDays = signal<ReadonlyMap<string, ClosedDay>>(new Map());
   protected readonly blocksFailed = signal(false);
   protected readonly loading = signal(true);
   protected readonly loadFailed = signal(false);
@@ -193,7 +203,10 @@ export class Calendar {
 
   protected readonly days = computed((): Day[] => {
     const now = this.now();
-    return Array.from({ length: WEEK_DAYS }, (_, i) => makeDay(addDays(this.weekStart(), i), now));
+    const closed = this.closedDays();
+    return Array.from({ length: WEEK_DAYS }, (_, i) =>
+      makeDay(addDays(this.weekStart(), i), now, closed),
+    );
   });
 
   private readonly sortedResources = computed(() =>
@@ -242,13 +255,14 @@ export class Calendar {
 
   protected readonly monthWeeks = computed((): MonthDay[][] => {
     const now = this.now();
+    const closed = this.closedDays();
     const first = this.monthStart();
     const next = addMonths(first, 1);
     const weeks: MonthDay[][] = [];
     for (let monday = startOfWeek(first); monday < next; monday = addDays(monday, WEEK_DAYS)) {
       weeks.push(
         Array.from({ length: WEEK_DAYS }, (_, i) => {
-          const day = makeDay(addDays(monday, i), now);
+          const day = makeDay(addDays(monday, i), now, closed);
           const inMonth = day.start >= first && day.start < next;
           const items = inMonth ? this.monthItems(day) : [];
           return {
@@ -330,6 +344,9 @@ export class Calendar {
             reservations: this.reservationService.getCalendar({ from, to, resourceTypeId: type }),
             // The calendar is still worth showing without them.
             blocks: this.blockService.getBlocks({ from, to }).pipe(catchError(() => of(null))),
+            closedDays: this.closedDaysService
+              .list(toDateParam(range.start), toDateParam(addDays(range.end, -1)))
+              .pipe(catchError(() => of([] as ClosedDay[]))),
           }).pipe(catchError(() => of(null)));
         }),
         takeUntilDestroyed(),
@@ -342,6 +359,7 @@ export class Calendar {
           this.reservations.set(result.reservations);
           this.blocks.set(result.blocks ?? []);
           this.blocksFailed.set(result.blocks === null);
+          this.closedDays.set(new Map(result.closedDays.map((day) => [day.date, day])));
           // The result may predate changes that arrived while it loaded.
           missed.forEach((event) => this.apply(event));
         } else {
@@ -524,7 +542,7 @@ export class Calendar {
   /** Book at 09:00 on a future day, or at the next half hour today. */
   private bookLink(resource: Resource, day: Day): Cell['book'] {
     const now = this.now();
-    if (resource.status !== 'Active' || day.isPast) {
+    if (resource.status !== 'Active' || day.isPast || day.closedAllDay) {
       return null;
     }
     let start: Date;
@@ -548,14 +566,18 @@ export class Calendar {
   }
 }
 
-function makeDay(start: Date, now: number): Day {
+function makeDay(start: Date, now: number, closedDays: ReadonlyMap<string, ClosedDay>): Day {
   const end = addDays(start, 1);
+  const key = toDateParam(start);
+  const closed = closedDays.get(key) ?? null;
   return {
-    key: toDateParam(start),
+    key,
     start,
     end,
     isToday: start.getTime() <= now && now < end.getTime(),
     isPast: end.getTime() <= now,
+    closed: closed ? closureLabel(closed) : null,
+    closedAllDay: !!closed && !closed.closesAt,
   };
 }
 

@@ -214,7 +214,7 @@ a clash, and the extension options.
 
 | Method | Path | Auth | Command/Query | Notes |
 |---|---|---|---|---|
-| GET | `/api/booking-rules` | any authenticated user | `GetBookingRulesQuery` | the office's hours, each kind's rules (by name), and how far a kind's rules may go |
+| GET | `/api/booking-rules` | any authenticated user | `GetBookingRulesQuery` | the office's hours, each kind's rules (by name), how far a kind's rules may go, and the days the office is closed from its today on (ADR-0071) |
 | PUT | `/api/booking-rules/office-hours` | Admin | `UpdateOfficeHoursCommand` | body `{ timeZone, opensAt, closesAt, workdays }` → 200 with the office's hours |
 | PUT | `/api/booking-rules/types/{id}` | Admin | `UpdateResourceTypeRulesCommand` | body `{ maxDurationMinutes, maxDaysAhead, maxActivePerUser, officeHoursOnly, requiresApproval }` → 200 with the kind's rules; null leaves a rule unset. 404 for a kind that isn't there |
 
@@ -232,7 +232,11 @@ a clash, and the extension options.
     { "resourceTypeId": "…", "name": "Desk", "maxDurationMinutes": 540, "maxDaysAhead": 7,
       "maxActivePerUser": 2, "officeHoursOnly": true }
   ],
-  "bounds": { "maxDurationMinutes": 44640, "maxDaysAhead": 180, "maxActivePerUser": 100 }
+  "bounds": { "maxDurationMinutes": 44640, "maxDaysAhead": 180, "maxActivePerUser": 100 },
+  "closedDays": [                            // from the office's today on, earliest first (ADR-0071)
+    { "id": "…", "date": "2026-10-28", "name": "Republic Day Eve", "closesAt": "13:00:00" },
+    { "id": "…", "date": "2026-10-29", "name": "Republic Day", "closesAt": null }
+  ]
 }
 ```
 
@@ -258,6 +262,72 @@ a clash, and the extension options.
 | 400 | a time the kind's rules don't allow, on the field it's about: `EndDateTime` too long (`"Desk bookings can last at most 9 hours."`), `StartDateTime` too far ahead (`"Desk bookings can start at most 7 days ahead."`, `"Desk bookings can only be made for today."`) or outside office hours (`"Desk bookings must be within office hours: Mon-Fri 09:00-18:00."`); for a series, `Recurrence.Until` reaching too far (`"… end the series sooner."`). Setting them: a value out of bounds, a time not on the quarter hour, closing before opening, no workday, an unknown time zone |
 | 403 | setting them, for anyone but an Admin |
 | 409 | the owner already has as many bookings of the kind as allowed (`code: "booking-limit"`, `"Desk: at most 2 upcoming bookings per person. Cancel one first."`; for a series, `"… and this series would make 4."`) |
+
+## Closed days (ADR-0071)
+
+The days the office is closed - public holidays, and any other an Admin closes - on the office's
+calendar. Shut from the day's midnight, or `closesAt` on a day it closes early, to the next
+midnight: nothing of any kind can be booked then, by any way of booking (`StartDateTime`: `"The
+office is closed on Thursday 29 October 2026: Republic Day."`, `"The office closes at 13:00 on
+Wednesday 28 October 2026: Republic Day Eve."`, ahead of the office hours' refusal); a series'
+dates then are skipped with `code: "office-closed"`; the availability search finds nothing; a
+visit can't be expected then (`ExpectedAt`).
+
+| Method | Path | Auth | Command/Query | Notes |
+|---|---|---|---|---|
+| GET | `/api/closed-days?from&to` | any authenticated user | `GetClosedDaysQuery` | earliest first; `from` (`2026-12-01`) is the office's today when left out, `to` leaves no end |
+| GET | `/api/closed-days/plan?date&closesAt` | Admin | `GetClosedDayPlanQuery` | what closing `date` - all day, or from `closesAt` (`13:00`) - would do to its bookings: `{ bookings: [...] }` |
+| POST | `/api/closed-days` | Admin | `CreateClosedDayCommand` | body `{ date, name, closesAt?, cancelReservations? }` → 201 with the day |
+| DELETE | `/api/closed-days/{id}` | Admin | `DeleteClosedDayCommand` | → 204: open again. The bookings closing it took stay as they are. 404 for a day that isn't closed |
+| GET | `/api/closed-days/holidays/{year}` | Admin | `GetPublicHolidaysQuery` | Turkey's public holidays in `year`, with what closing each would do |
+| POST | `/api/closed-days/holidays` | Admin | `AddPublicHolidaysCommand` | body `{ year, cancelReservations? }` → 200 with the days closed: the year's holidays still to come that the office isn't closed on yet ([] when there's none) |
+
+```json
+{ "id": "…", "date": "2026-10-28", "name": "Republic Day Eve", "closesAt": "13:00:00" }  // null: all day
+```
+
+A booking in a plan - each `Confirmed` or `Pending` one the day runs into from now on:
+
+```json
+{
+  "reservationId": "…", "resourceId": "…", "resourceName": "Desk 3",
+  "userId": "…", "userDisplayName": "Ayşe Yılmaz",   // null when the account is gone
+  "startDateTime": "2026-10-28T07:00:00Z", "endDateTime": "2026-10-28T12:00:00Z",
+  "status": "Confirmed",
+  "people": 3,                                       // its owner and everyone invited
+  "endsAt": "2026-10-28T10:00:00Z"                   // cut short to this; null: cancelled
+}
+```
+
+A public holiday:
+
+```json
+{ "date": "2026-10-28", "name": "Republic Day Eve", "closesAt": "13:00:00",
+  "added": false,    // the office is closed that day already
+  "past": false,     // gone: it can't be closed any more
+  "bookings": 2 }    // how many bookings closing it would cancel or cut short
+```
+
+- **A day**: from the office's today to 732 days on; `name` 1-150 characters, no control
+  characters; `closesAt` on the quarter hour, after midnight.
+- **What becomes of a booking**: one that starts before the office shuts is cut short to end when
+  it does, one that starts after is cancelled; one under way on a day closed today ends now. One
+  that has ended stays as it was. Its owner and everyone invited, but not the Admin, get a
+  `CancelledByClosedDay` or `ShortenedByClosedDay` inbox message with the day's name as its
+  reason, and a push; every screen hears `ReservationCancelled` or `ReservationUpdated`.
+- **Holidays**: Law 2429's - New Year, 23 April, 1 May, 19 May, 15 July, 30 August, 29 October,
+  Ramazan Bayramı (3 days) and Kurban Bayramı (4) - with each religious holiday's eve and 28
+  October closed from 13:00. Named in the language of `Accept-Language`; a date two of them share
+  is one, both names joined with ` · `. Known for 2026 and 2027.
+
+**Closed days - errors**
+
+| Status | When |
+|---|---|
+| 400 | `Date` in the past (`"Choose today or a day to come."`) or too far ahead; `Name` empty, too long or with control characters; `ClosesAt` not on the quarter hour, or midnight; `Year` not known (`"Turkey's public holidays are known for 2026, 2027."`); `to` before `from` |
+| 403 | anything but reading them, for anyone but an Admin |
+| 404 | opening a day that isn't closed |
+| 409 | `code: "closed-day-has-bookings"`: bookings run into it and `cancelReservations` wasn't sent - look at the plan, then send it (also when bookings keep arriving while it's closed); `code: "closed-day-exists"`: the office is closed that day already - open it again first to change it |
 
 ## Resources
 
@@ -521,6 +591,9 @@ rule as `series`. Each date can be moved, extended, checked in or cancelled like
 - **Its kind's rules** (ADR-0046). A date outside office hours, for a kind booked within them
   only, is skipped like one that isn't free (`code: "outside-office-hours"`, `"Outside office
   hours: Mon-Fri 09:00-18:00."`). The dates booked count against the per-person limit.
+- **Closed days** (ADR-0071). A date on a day the office is closed, or after it closes early, is
+  skipped the same way for any kind (`code: "office-closed"`, `"The office is closed that day:
+  Republic Day."`).
 - **Booking.** All the dates in one transaction, under the resource's lock. A date that's
   blocked or taken stops the lot (409 `series-conflicts`), unless `skipConflicts: true`, which
   books the others and lists the rest under `skipped`. With none free it's 409 either way.
@@ -618,6 +691,10 @@ The signed-in user's own messages; nobody sees anyone else's.
                                  //   when the visitor said so, from the Admin who let them in;
                                  //   resourceName is the visitor's name, note their company,
                                  //   both times when they arrived)
+                                 // | CancelledByClosedDay | ShortenedByClosedDay (ADR-0071: to
+                                 //   the owner and those invited, the office was closed for a
+                                 //   day the booking runs into; the reason is the day's name,
+                                 //   the times the booking's - for a shortened one, its new end)
   "reservationId": "…",          // null once the booking is gone
   "senderId": "…", "senderName": "Zeynep Kaya",  // both null for a release, a WaitlistBooked or
                                  // an ApprovalLapsed, which nobody sent
@@ -625,8 +702,9 @@ The signed-in user's own messages; nobody sees anyone else's.
   "startDateTime": "2026-10-05T10:00:00Z", "endDateTime": "2026-10-05T11:00:00Z",
   "note": "Sprint planning",
   "reason": null,                // why someone can't come, in a MeetingDeclined or SeriesDeclined;
-                                 // the block's reason in a CancelledByBlock or MovedByBlock; why
-                                 // an Admin declined, in a BookingDeclined
+                                 // the block's reason in a CancelledByBlock or MovedByBlock; the
+                                 // closed day's name in a CancelledByClosedDay or
+                                 // ShortenedByClosedDay; why an Admin declined, in a BookingDeclined
   "formerResourceName": null,    // for a MovedByBlock message: where the booking was
   "series": null,                // for a Series* message: the rule; the times are then its first
                                  // date the message covers ("from Mon 5 Oct, every Monday ...")
@@ -1143,7 +1221,9 @@ and everyone who accepted an invitation to one, with each place and time.
         }
       ]
     }
-  ]
+  ],
+  "closed": null                  // the office is closed that day, or closes early (ADR-0071): a
+                                   // closed day, as in Closed days
 }
 ```
 
@@ -1163,7 +1243,8 @@ Invitees who haven't answered, or can't come, aren't listed; nor is anyone whose
   "timeZone": "Europe/Istanbul",
   "hasTeam": true,
   "days": [                          // Monday to Sunday
-    { "date": "2026-11-30", "workday": true, "people": 14, "fromMyTeam": 5, "meIn": true }
+    { "date": "2026-11-30", "workday": true, "people": 14, "fromMyTeam": 5, "meIn": true,
+      "closed": null }              // as on Who's in (ADR-0071)
   ]
 }
 ```
@@ -1183,7 +1264,8 @@ Invitees who haven't answered, or can't come, aren't listed; nor is anyone whose
   "fromUtc": "2026-08-31T21:00:00Z", "toUtc": "2026-09-30T21:00:00Z",
   "workingHours": "Mon-Fri 09:00-18:00",  // the office's hours (ADR-0046), in the request's language
   "opensAt": "09:00:00", "closesAt": "18:00:00",
-  "workingHoursPerResource": 198,        // office hours in the range, per resource
+  "workingHoursPerResource": 198,        // office hours in the range, per resource, without the
+                                         // time the office is closed (ADR-0071)
   "totals": { "resources": 7, "reservations": 42, "cancelled": 5, "bookedHours": 120.5,
               "workingHoursBooked": 98, "workingHoursAvailable": 1386, "utilization": 0.0707,
               "noShows": 2, "checkedIn": 14, "noShowRate": 0.125, "cancellationRate": 0.0638 },
@@ -1391,8 +1473,9 @@ to be told why it's gone.
     `block-overlaps-block`, `block-overlaps-reservations`, `block-move-unavailable`,
     `check-in-not-used`,
     `nothing-to-check-in`, `issue-already-reported`, `issue-resolved`, `booking-limit`,
-    `visits-full`, `visit-arrived`, `visit-not-arrived`, `visit-closed`. A series
-    date skipped outside office hours has `code: "outside-office-hours"`. The 403 for a pending password
+    `visits-full`, `visit-arrived`, `visit-not-arrived`, `visit-closed`,
+    `closed-day-exists`, `closed-day-has-bookings`. A series date skipped outside office hours
+    has `code: "outside-office-hours"`, one on a day the office is closed `code: "office-closed"`. The 403 for a pending password
     change has `code: "password-change-required"` (ADR-0021).
   - Emails are written in the recipient's language: the one they last signed in with, saved
     on their account. Until then, the language of the request that sends the email (for a new

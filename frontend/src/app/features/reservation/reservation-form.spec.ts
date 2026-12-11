@@ -12,7 +12,12 @@ import { ReminderAlertsService } from '../../core/services/reminder-alerts.servi
 import { ReservationService } from '../../core/services/reservation.service';
 import { ResourceService } from '../../core/services/resource.service';
 import { WaitlistService } from '../../core/services/waitlist.service';
-import { fakeBookingRules, fakeKindRules } from '../../../testing/booking-rules-fixtures';
+import {
+  fakeBookingRules,
+  fakeClosedDay,
+  fakeKindRules,
+  fakeOfficeHours,
+} from '../../../testing/booking-rules-fixtures';
 import { FakeFavorites, favoritesStub } from '../../../testing/favorites-stub';
 import { OWNER_ID, fakeReservation } from '../../../testing/reservation-fixtures';
 import { DESK_TYPE, fakeResource } from '../../../testing/resource-fixtures';
@@ -1640,6 +1645,43 @@ describe('ReservationForm', () => {
 
       await set('#start', '2026-10-12T09:00');
       await set('#end', '2026-10-12T13:00');
+      await submit();
+      expect(create).toHaveBeenCalledTimes(1);
+    });
+
+    it("won't book a day the office is closed, saying so before its office hours (ADR-0071)", async () => {
+      getRules.mockReturnValue(
+        of(
+          fakeBookingRules([deskRules], fakeOfficeHours(), [
+            fakeClosedDay({ date: '2026-10-08', name: 'Founders Day' }),
+            fakeClosedDay({
+              id: 'closed-2',
+              date: '2026-10-09',
+              name: 'Eve',
+              closesAt: '13:00:00',
+            }),
+          ]),
+        ),
+      );
+      await render({
+        resourceId: desk.id,
+        start: utc('2026-10-08T17:00'),
+        end: utc('2026-10-08T19:00'),
+      });
+      await submit();
+
+      expect(create).not.toHaveBeenCalled();
+      expect(errorUnder('#start')).toBe(
+        'The office is closed on Thursday, October 8, 2026: Founders Day.',
+      );
+
+      await set('#start', '2026-10-09T12:00');
+      await set('#end', '2026-10-09T14:00');
+      expect(errorUnder('#start')).toBe(
+        'The office closes at 13:00 on Friday, October 9, 2026: Eve.',
+      );
+
+      await set('#end', '2026-10-09T13:00');
       await submit();
       expect(create).toHaveBeenCalledTimes(1);
     });

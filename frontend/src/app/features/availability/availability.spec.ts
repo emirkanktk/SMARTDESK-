@@ -2,7 +2,14 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
 import { ApiError } from '../../core/models/api-error.model';
+import { BookingRulesService } from '../../core/services/booking-rules.service';
 import { ResourceService } from '../../core/services/resource.service';
+import {
+  BROWSER_ZONE,
+  fakeBookingRules,
+  fakeClosedDay,
+  fakeOfficeHours,
+} from '../../../testing/booking-rules-fixtures';
 import { DESK_TYPE, MEETING_ROOM_TYPE, fakeResource } from '../../../testing/resource-fixtures';
 import { RESOURCE_PHOTO_STUB } from '../../../testing/resource-photo-stub';
 import { Availability } from './availability';
@@ -14,6 +21,7 @@ describe('Availability', () => {
   const NOW = new Date('2026-10-05T10:07'); // local time
 
   let getAvailable: ReturnType<typeof vi.fn>;
+  let getRules: ReturnType<typeof vi.fn>;
   let navigate: ReturnType<typeof vi.spyOn>;
   let fixture: ComponentFixture<Availability>;
   let element: HTMLElement;
@@ -22,6 +30,7 @@ describe('Availability', () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(NOW);
     getAvailable = vi.fn(() => of([fakeResource()]));
+    getRules = vi.fn(() => of(fakeBookingRules()));
 
     await TestBed.configureTestingModule({
       imports: [Availability],
@@ -31,6 +40,7 @@ describe('Availability', () => {
           provide: ResourceService,
           useValue: { getResourceTypes: () => of([DESK_TYPE, MEETING_ROOM_TYPE]), getAvailable },
         },
+        { provide: BookingRulesService, useValue: { get: getRules } },
         RESOURCE_PHOTO_STUB,
       ],
     }).compileComponents();
@@ -140,6 +150,24 @@ describe('Availability', () => {
 
     expect(element.textContent).toContain('Nothing is free');
     expect(element.querySelector('a.book')).toBeNull();
+  });
+
+  it('says why when the time runs into a day the office is closed (ADR-0071)', async () => {
+    getAvailable.mockReturnValue(of([]));
+    getRules.mockReturnValue(
+      of(
+        fakeBookingRules([], fakeOfficeHours({ timeZone: BROWSER_ZONE }), [
+          fakeClosedDay({ date: '2026-10-05', name: 'Eve', closesAt: '13:00:00' }),
+        ]),
+      ),
+    );
+    await render();
+    await set('#end', '2026-10-05T13:30');
+    await submit();
+
+    expect(element.querySelector('.empty')!.textContent!.trim()).toBe(
+      'The office closes at 13:00 on Monday, October 5, 2026: Eve.',
+    );
   });
 
   it('rejects an end before the start without calling the API', async () => {

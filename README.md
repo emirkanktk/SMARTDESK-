@@ -55,6 +55,11 @@ Docs: [Architecture](docs/ARCHITECTURE.md) Â· [Data model](docs/DATA_MODEL.md) Â
   to office hours, and sets when the office is open. Every way of booking keeps to them, the
   booking form says them before it asks, and the search and suggestions only offer what they
   allow ([ADR-0046](docs/DECISIONS.md)).
+- **Closed days** - an Admin closes the office for a day, all day or from a time on an eve, or
+  for a year's public holidays in Turkey at once. Nothing of any kind can be booked then; the
+  bookings it runs into are shown first, then cancelled or cut short, and everyone on them is
+  told why. The calendar, Who's in and the weekly chart say which days
+  ([ADR-0071](docs/DECISIONS.md)).
 - **Approval** - a kind of resource, a company car say, can wait for an Admin's approval: a
   booking of it is asked for and holds its time, Admins approve or decline it, saying why, on
   **Approvals**, and whoever asked hears in their inbox. A request nobody answers lapses at its
@@ -489,6 +494,7 @@ Full shapes, rules and error codes: [`docs/API_CONTRACTS.md`](docs/API_CONTRACTS
 | Notifications | `GET /api/push`, `PUT`/`DELETE /api/push/subscription`, `POST /api/push/test` (ADR-0056) |
 | Approvals | `GET /api/approvals`, `POST /api/approvals/{id}/approve`, `POST /api/approvals/{id}/decline` (Admin) (ADR-0049) |
 | Booking rules | `GET /api/booking-rules`, `PUT /api/booking-rules/office-hours` (Admin), `PUT /api/booking-rules/types/{id}` (Admin) (ADR-0046) |
+| Closed days | `GET /api/closed-days?from=&to=`, `GET /api/closed-days/plan?date=&closesAt=`, `POST /api/closed-days`, `DELETE /api/closed-days/{id}`, `GET /api/closed-days/holidays/{year}`, `POST /api/closed-days/holidays` (all but the first Admin) (ADR-0071) |
 | Door screen | `POST`/`DELETE /api/resources/{id}/door-screen`, `GET /api/door/{id}` (the screen's token, no user), `POST /api/reservations/{id}/end` (ADR-0034) |
 | Door page | `GET /api/door/{id}/visit`, `POST /api/door/{id}/check-in`, `POST /api/door/{id}/issues` (the QR code's code, no user) (ADR-0050) |
 | Lobby screens | `GET`/`POST /api/lobby-screens`, `DELETE /api/lobby-screens/{id}` (Admin); `GET /api/lobby` (the screen's token, no user) (ADR-0064) |

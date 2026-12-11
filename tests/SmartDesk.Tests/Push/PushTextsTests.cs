@@ -219,4 +219,19 @@ public sealed class PushTextsTests
         english.Body.Should().Be("Meeting Room C → Meeting Room A, 21 Oct Wed 14:00–15:00. TV: the screen flickers");
         english.Url.Should().Be(PushTexts.InboxUrl);
     }
+
+    [Fact]
+    public void A_booking_the_office_closing_cancels_or_cuts_short_says_why()
+    {
+        var cancelled = Message(InboxMessageKind.CancelledByClosedDay, reason: "Republic Day") with { ResourceName = "Desk 4" };
+        var shortened = Message(InboxMessageKind.ShortenedByClosedDay, reason: "Republic Day eve") with { ResourceName = "Desk 4" };
+
+        Compose(cancelled, English).Title.Should().Be("Zeynep Kaya closed the office, so a booking you're on was cancelled");
+        Compose(cancelled, English).Body.Should().Be("Desk 4, 21 Oct Wed 14:00–15:00. Republic Day");
+        Compose(cancelled, Turkish).Title.Should().Be("Zeynep Kaya ofisi kapattı; dahil olduğunuz bir rezervasyon iptal edildi");
+        Compose(shortened, English).Title.Should().Be("Zeynep Kaya closed the office early, so a booking you're on ends sooner");
+        Compose(shortened, Turkish).Title.Should().Be("Zeynep Kaya ofisi erken kapattı; dahil olduğunuz bir rezervasyon daha erken bitiyor");
+        Compose(shortened, Turkish).Body.Should().Be("Desk 4, 21 Eki Çar 14:00–15:00. Republic Day eve");
+        Compose(shortened, English).Url.Should().Be(PushTexts.InboxUrl);
+    }
 }

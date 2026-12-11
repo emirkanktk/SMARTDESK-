@@ -1,6 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { Subject, of, throwError } from 'rxjs';
+import { ClosedDay } from '../../core/models/closed-day.model';
 import { OfficeDay, OfficeWeek } from '../../core/models/whos-in.model';
 import { Reservation } from '../../core/models/reservation.model';
 import { ReservationHubService } from '../../core/services/reservation-hub.service';
@@ -18,7 +19,11 @@ function day(
   meIn = false,
   workday = true,
 ): OfficeDay {
-  return { date, workday, people, fromMyTeam, meIn };
+  return { date, workday, people, fromMyTeam, meIn, closed: null };
+}
+
+function closedDay(date: string, name: string, closesAt: string | null = null): ClosedDay {
+  return { id: `closed-${date}`, date, name, closesAt };
 }
 
 /** The week of Thursday 3 December 2026: the user is in on Monday and today. */
@@ -210,6 +215,34 @@ describe('DashboardWeek', () => {
     await fixture.whenStable();
     expect(element.querySelector('.chart')!.classList).not.toContain('refreshing');
     expect(days().map(axis)).toEqual(['Mon 7']);
+  });
+
+  it('says which days the office is closed, or closes early, in words (ADR-0071)', async () => {
+    get.mockReturnValue(
+      of(
+        week({
+          days: [
+            { ...day('2026-12-03', 3, 1), closed: closedDay('2026-12-03', 'Eve', '13:00:00') },
+            { ...day('2026-12-04', 0), closed: closedDay('2026-12-04', 'Founders Day') },
+          ],
+        }),
+      ),
+    );
+    await render();
+
+    const [eve, closed] = days();
+    expect(eve.getAttribute('aria-label')).toBe(
+      'Thursday 3 December (Closes at 13:00: Eve): 3 people, 1 from your team.',
+    );
+    expect(text(eve.querySelector('.plot .closed')!)).toBe('Closes 13:00');
+    expect(text(closed.querySelector('.plot .closed')!)).toBe('Closed');
+    expect(text(closed.querySelector('.tip')!.children[0])).toBe('Closed: Founders Day');
+
+    await click(button('Table'));
+
+    const friday = element.querySelectorAll('tbody th')[1];
+    expect(text(friday.querySelector('a')!)).toBe('Friday 4 December');
+    expect(text(friday.querySelector('.closed-row')!)).toBe('Closed: Founders Day');
   });
 
   it('says the same in a table', async () => {
