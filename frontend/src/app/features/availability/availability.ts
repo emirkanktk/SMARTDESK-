@@ -1,10 +1,20 @@
 import { DatePipe } from '@angular/common';
-import { Component, DestroyRef, OnInit, computed, inject, input, signal } from '@angular/core';
+import {
+  Component,
+  DestroyRef,
+  LOCALE_ID,
+  OnInit,
+  computed,
+  inject,
+  input,
+  signal,
+} from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Subject, catchError, map, of, switchMap, tap } from 'rxjs';
 import { ApiError } from '../../core/models/api-error.model';
+import { BookingRules } from '../../core/models/booking-rules.model';
 import {
   AVAILABILITY_MAX_DAYS,
   AvailabilityQuery,
@@ -12,6 +22,7 @@ import {
   ResourceType,
 } from '../../core/models/resource.model';
 import { RESERVATION_LIMITS } from '../../core/models/reservation.model';
+import { BookingRulesService } from '../../core/services/booking-rules.service';
 import { ResourceService } from '../../core/services/resource.service';
 import { ResourcePhoto } from '../../shared/components/resource-photo/resource-photo';
 import {
@@ -23,6 +34,7 @@ import {
   parseIso,
   toDateTimeLocal,
 } from '../../shared/utils/date-time';
+import { closureDuring, closureRefusal } from '../../shared/utils/closed-days';
 import { keepDurationWhenStartMoves } from '../../shared/utils/keep-duration';
 import { applyServerErrors } from '../../shared/utils/server-errors';
 import { RANGE_MESSAGES, dateRangeValidator } from '../../shared/validators/date-range.validator';
@@ -47,6 +59,8 @@ export class Availability implements OnInit {
   protected readonly typeLabel = resourceTypeLabel;
 
   private readonly resourceService = inject(ResourceService);
+  private readonly bookingRulesService = inject(BookingRulesService);
+  private readonly locale = inject(LOCALE_ID);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly destroyRef = inject(DestroyRef);
@@ -88,6 +102,19 @@ export class Availability implements OnInit {
     const start = this.searchedStart();
     const end = this.searchedEnd();
     return start && end ? formatDuration(start, end) : '';
+  });
+
+  /** For the days the office is closed (ADR-0071), once loaded; the search keeps to them anyway. */
+  private readonly rules = signal<BookingRules | null>(null);
+  /** Why nothing could be free: the time searched runs into a day the office is closed. */
+  protected readonly closure = computed(() => {
+    const rules = this.rules();
+    const start = this.searchedStart();
+    const end = this.searchedEnd();
+    if (!rules || !start || !end) return null;
+    const office = rules.officeHours;
+    const day = closureDuring(rules.closedDays, office.timeZone, start, end, new Date());
+    return day ? closureRefusal(day, this.locale) : null;
   });
 
   private readonly formValue = toSignal(this.form.valueChanges, {
@@ -137,6 +164,13 @@ export class Availability implements OnInit {
       .getResourceTypes()
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({ next: (types) => this.types.set(types), error: () => this.types.set([]) });
+    this.bookingRulesService
+      .get(true)
+      .pipe(
+        catchError(() => of(null)),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((rules) => this.rules.set(rules));
 
     const start = parseIso(this.start());
     const end = parseIso(this.end());

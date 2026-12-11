@@ -66,6 +66,8 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
       $localize`:@@guide.book.repeat:To repeat it, choose how often and the last day. The dates are listed first, any that aren't free with why, and booking skips those.`,
       $localize`:@@guide.book.taken:If it's taken, you're told so, with the nearest free times and what else is free then: choose one, and book again.`,
       $localize`:@@guide.book.wait:Or join the waiting list: if the time frees up, it's booked for you, and your inbox says so.`,
+      // ADR-0071.
+      $localize`:@@guide.book.closed:Nothing can be booked on a day the office is closed, such as a public holiday, or after it closes on an eve. The calendar, Who's in and the weekly chart say which days.`,
       $localize`:@@guide.book.favorites:Book something often? Star it on Resources: your favourites are on the dashboard, saying whether each is free, and first in the booking form.`,
     ],
     link: { path: '/reservations/new', label: $localize`:@@guide.book.link:Book a resource` },
@@ -172,6 +174,7 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
     steps: [
       $localize`:@@guide.admin.overview:Admin shows every reservation, and the resources out of use.`,
       $localize`:@@guide.admin.blocks:Block a resource for cleaning or repairs under Blocked windows; the bookings already there move to a free place like it, or are cancelled.`,
+      $localize`:@@guide.admin.closedDays:Close the whole office for a day under Booking rules: all day, or from a time on an eve. You see first which bookings it runs into; they're cancelled or cut short, and their people told why. Turkey's public holidays can be added a year at a time.`,
       $localize`:@@guide.admin.users:Approve sign-ups, change roles and disable accounts in Users; see how the resources are used in the usage report.`,
       $localize`:@@guide.admin.history:Who cancelled a booking, or changed a room? History, under Admin, keeps every change: who made it, when, and what it was before.`,
       $localize`:@@guide.admin.lobby:A TV in the lobby can show the free rooms, the free desks and who's in, with nobody signed in: set it up under Lobby screens and open its link on the TV.`,

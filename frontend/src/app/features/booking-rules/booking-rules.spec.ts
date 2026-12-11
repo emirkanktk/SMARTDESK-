@@ -6,11 +6,14 @@ import {
   ResourceTypeRulesRequest,
 } from '../../core/models/booking-rules.model';
 import { BookingRulesService } from '../../core/services/booking-rules.service';
+import { ClosedDaysService } from '../../core/services/closed-days.service';
 import { NotificationService } from '../../core/services/notification.service';
 import {
   BROWSER_ZONE,
   fakeBookingRules,
+  fakeClosedDay,
   fakeKindRules,
+  fakeOfficeHours,
 } from '../../../testing/booking-rules-fixtures';
 import { BookingRulesAdmin } from './booking-rules';
 
@@ -49,6 +52,7 @@ describe('BookingRulesAdmin', () => {
       providers: [
         { provide: BookingRulesService, useValue: { get, setOfficeHours, setTypeRules } },
         { provide: NotificationService, useValue: { success } },
+        { provide: ClosedDaysService, useValue: {} },
       ],
     }).compileComponents();
   });
@@ -102,6 +106,26 @@ describe('BookingRulesAdmin', () => {
     expect(element.querySelector('.kinds-section .hint')!.textContent).toContain(
       'Any booking can last at most 31 days and start at most 180 days ahead.',
     );
+  });
+
+  it('shows the days the office is closed, on its own calendar (ADR-0071)', async () => {
+    get.mockReturnValue(
+      of(
+        fakeBookingRules([desks], fakeOfficeHours({ timeZone: 'Europe/Istanbul' }), [
+          fakeClosedDay(),
+        ]),
+      ),
+    );
+    await render();
+
+    const section = element.querySelector('app-closed-days')!;
+    expect(section.querySelector('.day .date')!.textContent!.trim()).toBe(
+      'Thursday, October 29, 2026',
+    );
+    expect(section.querySelector('.day .name')!.textContent!.trim()).toBe('Republic Day');
+    // Between the office's hours and the kinds of resource.
+    expect(section.previousElementSibling!.classList).toContain('office');
+    expect(section.nextElementSibling!.classList).toContain('kinds-section');
   });
 
   it("saves the office's hours, its days in the week's order, and says them back", async () => {

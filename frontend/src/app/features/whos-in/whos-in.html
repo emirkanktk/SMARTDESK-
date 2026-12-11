@@ -92,6 +92,12 @@
     </button>
   </div>
 } @else if (whosIn(); as whosIn) {
+  @if (closedNotice(); as notice) {
+    <p class="card closed-notice">
+      <app-icon name="building" />
+      <span>{{ notice }}</span>
+    </p>
+  }
   <p class="summary" role="status">
     {{ summary() }}
     @if (whosIn.hasTeam && whosIn.people.length > 0) {

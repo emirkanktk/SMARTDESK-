@@ -80,6 +80,7 @@ import {
 } from '../../shared/utils/date-time';
 import { keepDurationWhenStartMoves } from '../../shared/utils/keep-duration';
 import { RuleProblems, describeRules, ruleProblems } from '../../shared/utils/booking-rules';
+import { closureDuring, closureRefusal } from '../../shared/utils/closed-days';
 import {
   WORKING_DAYS,
   browserTimeZone,
@@ -332,16 +333,17 @@ export class ReservationForm implements OnInit {
     return $localize`:@@rules.hint:${name}:kind: bookings: ${list}:rules:.`;
   });
   /**
-   * What the kind's rules say against the times chosen, before the API is asked. Nothing for a
-   * change that claims nothing new - the same resource, within the booking's own time - which
-   * the API allows whatever the rules are now.
+   * What the kind's rules and the office's closed days (ADR-0071) say against the times chosen,
+   * before the API is asked; a closed day comes before office hours, as it does there. Nothing
+   * for a change that claims nothing new - the same resource, within the booking's own time -
+   * which the API allows whatever the rules are now.
    */
   protected readonly ruleProblems = computed((): RuleProblems => {
     const none: RuleProblems = { start: null, end: null };
     const kind = this.kindRules();
-    const office = this.bookingRules()?.officeHours;
+    const rules = this.bookingRules();
     const value = this.formValue();
-    if (!kind || !office || this.mode() === 'readOnly') return none;
+    if (!kind || !rules || this.mode() === 'readOnly') return none;
     if (!fromDateTimeLocal(value.startDateTime) || !fromDateTimeLocal(value.endDateTime)) {
       return none;
     }
@@ -354,7 +356,12 @@ export class ReservationForm implements OnInit {
       value.resourceId === reservation.resourceId &&
       start >= new Date(reservation.startDateTime) &&
       end <= new Date(reservation.endDateTime);
-    return withinItsOwn ? none : ruleProblems(kind, office, start, end, new Date());
+    if (withinItsOwn) return none;
+    const now = new Date();
+    const office = rules.officeHours;
+    const problems = ruleProblems(kind, office, start, end, now);
+    const closure = closureDuring(rules.closedDays, office.timeZone, start, end, now);
+    return closure ? { ...problems, start: closureRefusal(closure, this.locale) } : problems;
   });
   /** Live duration hint under the end field. */
   protected readonly duration = computed(() => {

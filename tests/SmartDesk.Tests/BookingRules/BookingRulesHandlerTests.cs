@@ -26,7 +26,7 @@ public sealed class BookingRulesHandlerTests : IDisposable
     {
         await using var context = _database.CreateContext();
 
-        var rules = await new GetBookingRulesQueryHandler(context).Handle(new GetBookingRulesQuery(), CancellationToken.None);
+        var rules = await new GetBookingRulesQueryHandler(context, TimeProvider.System).Handle(new GetBookingRulesQuery(), CancellationToken.None);
 
         rules.OfficeHours.TimeZone.Should().Be("Europe/Istanbul");
         rules.OfficeHours.OpensAt.Should().Be(new TimeOnly(9, 0));
@@ -39,6 +39,7 @@ public sealed class BookingRulesHandlerTests : IDisposable
         rules.Bounds.MaxDurationMinutes.Should().Be(31 * 24 * 60);
         rules.Bounds.MaxDaysAhead.Should().Be(180);
         rules.Bounds.MaxActivePerUser.Should().Be(100);
+        rules.ClosedDays.Should().BeEmpty();
     }
 
     [Fact]

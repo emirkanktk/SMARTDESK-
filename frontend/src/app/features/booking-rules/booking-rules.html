@@ -117,6 +117,8 @@
     </div>
   </form>
 
+  <app-closed-days [days]="closedDays()" [timeZone]="officeZone()" />
+
   <section class="kinds-section" aria-labelledby="kinds-title">
     <h2 id="kinds-title" class="section-title" i18n="@@rules.kindsTitle">Kinds of resource</h2>
     @if (bounds(); as b) {

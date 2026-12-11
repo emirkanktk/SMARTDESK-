@@ -92,6 +92,9 @@
                   <a routerLink="/whos-in" [queryParams]="{ date: column.date }">{{
                     column.when
                   }}</a>
+                  @if (column.closedText) {
+                    <span class="closed-row text-muted">{{ column.closedText }}</span>
+                  }
                 </th>
                 <td>{{ column.people }}</td>
                 @if (hasTeam()) {
@@ -142,6 +145,9 @@
               [attr.aria-current]="column.today ? 'date' : null"
             >
               <span class="plot" aria-hidden="true">
+                @if (column.closedShort) {
+                  <span class="closed">{{ column.closedShort }}</span>
+                }
                 <span class="value">{{ column.people }}</span>
                 <span class="bar" [style.--h]="column.height">
                   @if (column.team > 0) {
@@ -159,6 +165,9 @@
               <span class="me" [class.in]="column.meIn" aria-hidden="true"></span>
               <!-- The same as its label, its number first, on hover and focus. -->
               <span class="tip" aria-hidden="true">
+                @if (column.closedText) {
+                  <span class="tip-row">{{ column.closedText }}</span>
+                }
                 <strong>{{ column.peopleText }}</strong>
                 @if (column.teamText) {
                   <span class="tip-row"><span class="line team"></span>{{ column.teamText }}</span>

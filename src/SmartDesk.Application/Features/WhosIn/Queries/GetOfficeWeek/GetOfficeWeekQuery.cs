@@ -5,6 +5,7 @@ using SmartDesk.Application.Common.Exceptions;
 using SmartDesk.Application.Common.Extensions;
 using SmartDesk.Application.Common.Interfaces;
 using SmartDesk.Application.Features.BookingRules.Common;
+using SmartDesk.Application.Features.ClosedDays.Common;
 using SmartDesk.Application.Features.WhosIn.Common;
 using SmartDesk.Application.Resources;
 using SmartDesk.Domain.Enums;
@@ -20,8 +21,9 @@ public sealed record GetOfficeWeekQuery(DateOnly? Date = null, string? TimeZone 
 public sealed record OfficeWeekDto(DateOnly WeekStart, string TimeZone, bool HasTeam, IReadOnlyList<OfficeDayDto> Days);
 
 // A day: how many people are in, how many of them are in the caller's team (the caller
-// included), whether the caller is, and whether it's one of the office's workdays (ADR-0046).
-public sealed record OfficeDayDto(DateOnly Date, bool Workday, int People, int FromMyTeam, bool MeIn);
+// included), whether the caller is, whether it's one of the office's workdays (ADR-0046), and
+// the closed day it is, when the office is closed or closes early (ADR-0071).
+public sealed record OfficeDayDto(DateOnly Date, bool Workday, int People, int FromMyTeam, bool MeIn, ClosedDayDto? Closed = null);
 
 public sealed class GetOfficeWeekQueryValidator : AbstractValidator<GetOfficeWeekQuery>
 {
@@ -88,6 +90,12 @@ public sealed class GetOfficeWeekQueryHandler(
             bookings.SelectMany(b => b.People).Distinct().ToList(), cancellationToken);
         var team = await CallerTeam.OfAsync(currentUser, accounts, cancellationToken);
         var office = OfficeWeek.Of(await db.OfficeHours.AsNoTracking().SingleAsync(cancellationToken));
+        var sunday = days[^1].Date;
+        var closed = await db.ClosedDays
+            .AsNoTracking()
+            .Where(d => d.Date >= monday && d.Date <= sunday)
+            .Select(ClosedDayDto.Projection)
+            .ToDictionaryAsync(d => d.Date, cancellationToken);
 
         var week = days
             .Select(day =>
@@ -102,7 +110,8 @@ public sealed class GetOfficeWeekQueryHandler(
                     office.IsWorkday(day.Date.DayOfWeek),
                     people.Count,
                     people.Count(team.Contains),
-                    people.Contains(me));
+                    people.Contains(me),
+                    closed.GetValueOrDefault(day.Date));
             })
             .ToList();
 

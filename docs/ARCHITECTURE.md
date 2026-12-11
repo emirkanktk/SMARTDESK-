@@ -460,6 +460,16 @@ picker drops seconds and any difference would count as a change.
   a plan is on its way. On the server, `BookingMoves` is the one rule for where a booking may go,
   used by the plan and again by the block's save under its locks; `LockResourcesForBookingAsync`
   locks the closed resource and the places together, in the order of their ids.
+- **Closed days (ADR-0071).** `<app-closed-days>` is a section of the booking rules page, fed the
+  days the rules came with; it plans a day a quarter of a second after it stops changing, as the
+  closure plan does, and keeps the year's public holidays behind a button. `closureDuring` in
+  `shared/utils/closed-days.ts` finds a closed day the way the API does - on the office's clock -
+  for the booking form and the availability search; the calendar, Who's in and the weekly chart
+  say the day in words. On the server, `OfficeWeek` carries the closed days, so `BookingLimits`
+  and `BookingPolicy` refuse them for every way of booking, the suggester counts them busy and
+  the usage report leaves them out; `OfficeClosing` is the one place a day is planned and
+  closed - the bookings' locks, then every resource's - and `TurkishPublicHolidays` the one list
+  of holidays.
 - **The page without an account (ADR-0050).** While nobody is signed in, `visitorGuard` (a
   `canMatch`) gives `/check-in/:resourceId` a page of its own outside the shell, `DoorVisit`. It
   asks `GET /api/door/{id}/visit` with the code in a header through `DoorVisitService`, draws
@@ -566,7 +576,8 @@ another way, the reason is here too.
    like them, or cancel them, when asked; and the rules an Admin sets for each kind of resource
    and the office's hours, applied by `BookingPolicy` (`/admin/rules`). *Why:* one policy that
    every way of booking asks, rather than the same checks spread over the handlers (ADR-0015,
-   ADR-0038, ADR-0046, ADR-0070).
+   ADR-0038, ADR-0046, ADR-0070). The days the office is closed are part of the same policy
+   (ADR-0071).
 6. **Suggestions and a waiting list.** A clash comes back with the nearest free times and other
    resources free then; a freed time is booked for whoever waited for it first. *Why:* both work
    around the handlers - a pipeline behavior after a failed booking, an interceptor and a

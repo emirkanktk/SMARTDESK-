@@ -1,3 +1,5 @@
+import { ClosedDay } from './closed-day.model';
+
 /**
  * The others in the user's team (ADR-0066), as `GET /api/whos-in/teammates` answers: whose
  * bookings the floor plan colours as the team's. Empty outside a team.
@@ -30,6 +32,8 @@ export interface OfficeDay {
   fromMyTeam: number;
   /** The user is in that day. */
   meIn: boolean;
+  /** The office is closed that day, or closes early (ADR-0071); null when it's open. */
+  closed: ClosedDay | null;
 }
 
 /** Who's in the office on a day (ADR-0063), as `GET /api/whos-in` answers. */
@@ -41,6 +45,8 @@ export interface WhosIn {
   hasTeam: boolean;
   /** In the order of the request's language. */
   people: OfficePerson[];
+  /** The office is closed that day, or closes early (ADR-0071); null when it's open. */
+  closed: ClosedDay | null;
 }
 
 /** Someone who's in that day, with what they booked or said they'd come to, earliest first. */

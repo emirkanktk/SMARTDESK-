@@ -53,8 +53,9 @@ public sealed class BookingPolicy(IApplicationDbContext db, TimeProvider timePro
         await RefusalAsync(claim, cancellationToken) is null;
 
     // A series' dates (ADR-0035): the first as for any booking and the last no further ahead
-    // than the kind allows, or 400. Then, for each date, why it's outside office hours, to be
-    // skipped like a date that isn't free; null for those that aren't.
+    // than the kind allows, or 400. Then, for each date, why it's on a day the office is closed
+    // (ADR-0071) or outside office hours, to be skipped like a date that isn't free; null for
+    // those that aren't.
     public async Task<IReadOnlyList<SlotConflict?>> CheckSeriesAsync(
         Guid resourceId, IReadOnlyList<Occurrence> dates, CancellationToken cancellationToken)
     {
@@ -81,7 +82,9 @@ public sealed class BookingPolicy(IApplicationDbContext db, TimeProvider timePro
         var outside = new SlotConflict(
             ConflictCodes.OutsideOfficeHours, string.Format(Messages.Rules_DateOutsideOfficeHours, limits.Office.Describe()));
         return dates
-            .Select(date => limits.OfficeHoursOnly && !limits.Office.Covers(date.Start, date.End) ? outside : null)
+            .Select(date => limits.Office.ClosureDuring(date.Start, date.End) is { } closure
+                ? new SlotConflict(ConflictCodes.OfficeClosed, closure.DateRefusal)
+                : limits.OfficeHoursOnly && !limits.Office.Covers(date.Start, date.End) ? outside : null)
             .ToList();
     }
 
@@ -216,8 +219,10 @@ public sealed class BookingPolicy(IApplicationDbContext db, TimeProvider timePro
             cancellationToken);
     }
 
-    private async Task<OfficeWeek> OfficeAsync(CancellationToken cancellationToken) =>
-        OfficeWeek.Of(await db.OfficeHours.AsNoTracking().SingleAsync(cancellationToken));
+    // Read afresh each time, after the caller's locks: a day closed meanwhile is one its
+    // closing waited for those locks to close (ADR-0071).
+    private Task<OfficeWeek> OfficeAsync(CancellationToken cancellationToken) =>
+        OfficeWeeks.ForBookingAsync(db, Now, cancellationToken);
 
     private DateTime Now => timeProvider.GetUtcNow().UtcDateTime;
 }

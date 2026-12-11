@@ -2604,3 +2604,86 @@ new tables.
   - With `cancelReservations`, a booking made between the plan and the save is cancelled with
     the rest, as in ADR-0038; when everything moves, it's a 409 and a new plan.
   - Opening the resource again early doesn't move the bookings back.
+
+## ADR-0071: Days the office is closed - public holidays, and any other an Admin closes
+
+**Decision** (amends ADR-0046):
+- **A closed day.** A date on the office's calendar (`OfficeHours.TimeZone`), a name - why it's
+  closed, 150 characters at most - and, on a day it closes early such as a holiday's eve, the
+  time it closes (`ClosesAt`, on the quarter hour, after midnight). The office is shut from the
+  day's midnight - or `ClosesAt` - to the next midnight. A new table, `ClosedDays` (migration
+  `AddClosedDays`), one row a date (a unique index), in the audit log (ADR-0052) under the rules
+  area.
+- **Nothing is booked while it's shut, whatever the kind.** Every way of booking keeps to it
+  through the booking policy (ADR-0046): a booking, a change, an extension, an offer from the
+  waiting list, a series (its dates on a closed day are skipped, code `office-closed`), the
+  search for free resources (nothing is free then) and the suggestions after a 409 (ADR-0042) -
+  for a kind booked within office hours only, a closed day is outside them too, and one that
+  closes early has shorter hours. The refusal names the day and why - "The office is closed on
+  Thursday 29 October 2026: Republic Day." - and comes before the office hours' one. A visit
+  (ADR-0069) can't be expected while it's shut. A booking that has ended, or the part of one
+  before `now`, isn't judged again.
+- **Closing a day takes its bookings, when the Admin says so.** `GET /api/closed-days/plan`
+  lists each booking - `Confirmed` or `Pending` - that runs into the time it would be shut from
+  now on, with what becomes of it: one that starts before the office shuts is cut short to end
+  when it does (`endsAt`), one that starts after is cancelled; one under way on a day closed
+  today ends now. `POST /api/closed-days` without `cancelReservations` is a 409,
+  `closed-day-has-bookings`, while there's any; with it, they're cut short or cancelled in the
+  same transaction. A day closed already is a 409, `closed-day-exists`: open it again first to
+  change it. A day can be closed from the office's today to 732 days on.
+- **Everyone on them hears why.** The owner and everyone invited, but not the Admin who closed
+  it, get a `CancelledByClosedDay` or `ShortenedByClosedDay` inbox message with the day's name
+  as its reason, and a push saying the same (ADR-0056); every screen hears
+  `ReservationCancelled` or `ReservationUpdated`.
+- **No booking slips in.** Closing takes the bookings' locks (in id order), then every resource's
+  booking lock (ADR-0011) in one statement, and only then reads the bookings again. Every way of
+  booking takes its resource's lock before the policy reads the closed days - the extension now
+  takes it before its rules check, not after - so a booking made meanwhile either committed
+  first and is found, or waits and then sees the day closed. One found that wasn't in the first
+  look means looking again, three times at most, then the 409.
+- **Turkey's public holidays, a year at once.** `GET /api/closed-days/holidays/{year}` lists
+  them as Law 2429 sets them - New Year, 23 April, 1 May, 19 May, 15 July, 30 August, 29 October,
+  Ramazan Bayramı's three days and Kurban Bayramı's four - with each religious holiday's eve
+  and 28 October closed from 13:00, as the public offices close. Each says whether the office is
+  closed that day already, whether it's past, and how many bookings closing it would take.
+  `POST /api/closed-days/holidays` closes the office on those still to come that it isn't closed
+  on, with `cancelReservations` as above. Names are in the request's language; a date two
+  holidays share is one day with both names: 19 May 2027 is Youth and Sports Day and Kurban
+  Bayramı's fourth day.
+- **Known years only.** The religious holidays follow the lunar calendar, and Diyanet publishes
+  each year's dates about a year ahead; they're in `TurkishPublicHolidays`, 2026 and 2027 so
+  far. Any other year is a 400 that lists the known ones. A new year is a line of code.
+- **Read by everyone, shown where days are.** `GET /api/closed-days?from&to` for anyone; the
+  booking rules (`GET /api/booking-rules`) carry the days to come (`closedDays`), so the booking
+  form refuses one before asking. The calendar says each closed day under its date and offers no
+  booking on one closed all day; Who's in (`WhosInDto.closed`) and the dashboard's weekly chart
+  (`OfficeDayDto.closed`) say so in words; a search with nothing free says why. The usage report
+  (ADR-0017) leaves a closed day's hours out of the hours a resource could have been used.
+- **Where an Admin does it.** A section of the booking rules page, between office hours and the
+  kinds: the days to come, each with **Open again**; a form - day, why, and "it closes early"
+  with its time - that shows the bookings it would take before it's saved, its button saying how
+  many; and the year's public holidays behind a button, with what each would take and one button
+  to close the office on all those to come.
+
+**Why:**
+- On a public holiday the office is shut: a desk booked for it is someone coming to a locked
+  door, and a room booked for it shows as busy on a day nobody's in. Blocking every resource one
+  by one (ADR-0038) was the only way, and it said "blocked" where the truth is "closed".
+- One rule in the policy that every way of booking already goes through (ADR-0046), rather than
+  a check in each handler: the same answer everywhere, and a new way of booking gets it for free.
+- Shown first, ended only when asked: as for a resource's closing (ADR-0038, ADR-0070), nothing
+  happens to anyone's booking that the Admin didn't see.
+- Cut short rather than cancelled when it starts before the office shuts: a morning's booking on
+  an eve is still a morning's work.
+- Locking every resource is a heavy lock, but closing a day is rare, and it's the only lock every
+  booking already waits for: no new lock for every booking to take.
+- Built in, not fetched: there's no official machine-readable list of Turkey's holidays, and a
+  third-party API would be a dependency for a list that changes once a year.
+- **Trade-offs:**
+  - Opening a day again doesn't bring back the bookings closing it cancelled or cut short.
+  - Visits already expected on a day that's then closed stay: their hosts call them off.
+  - A place on the waiting list for a closed day stays, and is never served: the time never
+    frees up.
+  - The holidays are Turkey's only, and a year has to be added in code once Diyanet publishes it.
+  - The calendar and the chart show a closed day by the browser's date: in another time zone
+    than the office's, it's the office's date on the browser's day.

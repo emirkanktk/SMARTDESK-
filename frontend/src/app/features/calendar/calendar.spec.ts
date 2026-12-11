@@ -6,6 +6,7 @@ import { ApiError } from '../../core/models/api-error.model';
 import { Reservation } from '../../core/models/reservation.model';
 import { ResourceBlock } from '../../core/models/resource-block.model';
 import { AuthService } from '../../core/services/auth.service';
+import { ClosedDaysService } from '../../core/services/closed-days.service';
 import { ReservationHubService } from '../../core/services/reservation-hub.service';
 import { ReservationService } from '../../core/services/reservation.service';
 import { ResourceBlockService } from '../../core/services/resource-block.service';
@@ -59,6 +60,7 @@ describe('Calendar', () => {
   let getResources: ReturnType<typeof vi.fn>;
   let getCalendar: ReturnType<typeof vi.fn>;
   let getBlocks: ReturnType<typeof vi.fn>;
+  let closedDays: ReturnType<typeof vi.fn>;
   let navigate: ReturnType<typeof vi.spyOn>;
   let hub: {
     created$: Subject<Reservation>;
@@ -75,6 +77,7 @@ describe('Calendar', () => {
     getResources = vi.fn(() => of([room, desk, camera]));
     getCalendar = vi.fn(() => of([mine, theirs, overnight]));
     getBlocks = vi.fn(() => of([]));
+    closedDays = vi.fn(() => of([]));
     hub = {
       created$: new Subject(),
       updated$: new Subject(),
@@ -95,6 +98,7 @@ describe('Calendar', () => {
         },
         { provide: ReservationService, useValue: { getCalendar } },
         { provide: ResourceBlockService, useValue: { getBlocks } },
+        { provide: ClosedDaysService, useValue: { list: closedDays } },
         { provide: ReservationHubService, useValue: hub },
         { provide: AuthService, useValue: { currentUser: signal({ id: OWNER_ID }) } },
       ],
@@ -148,6 +152,24 @@ describe('Calendar', () => {
     const link = cell(resourceName, day).querySelector<HTMLAnchorElement>('.book');
     return link ? new URL(link.href).searchParams : null;
   }
+
+  it('says the days the office is closed, and offers no booking on one closed all day (ADR-0071)', async () => {
+    closedDays.mockReturnValue(
+      of([
+        { id: 'c-1', date: '2026-10-08', name: 'Eve', closesAt: '13:00:00' },
+        { id: 'c-2', date: '2026-10-09', name: 'Founders Day', closesAt: null },
+      ]),
+    );
+    await render();
+
+    expect(closedDays).toHaveBeenCalledWith('2026-10-05', '2026-10-11');
+    const heads = Array.from(element.querySelectorAll('thead th'));
+    expect(text(heads[4].querySelector('.closed-tag')!)).toBe('Closes at 13:00: Eve');
+    expect(text(heads[5].querySelector('.closed-tag')!)).toBe('Closed: Founders Day');
+    expect(heads[3].querySelector('.closed-tag')).toBeNull();
+    expect(bookParams('Meeting Room A', 3)).not.toBeNull();
+    expect(bookParams('Meeting Room A', 4)).toBeNull();
+  });
 
   it('asks for Monday to Monday of the current week, in UTC', async () => {
     await render();

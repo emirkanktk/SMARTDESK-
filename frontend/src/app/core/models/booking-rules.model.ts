@@ -1,4 +1,5 @@
 // Shapes of the booking rules endpoints - see docs/API_CONTRACTS.md, Booking rules (ADR-0046).
+import { ClosedDay } from './closed-day.model';
 import { WeekDay } from './reservation.model';
 
 /** When the office is open, on the clock of its own time zone. */
@@ -39,6 +40,8 @@ export interface BookingRules {
   officeHours: OfficeHours;
   types: ResourceTypeRules[];
   bounds: RuleBounds;
+  /** The days the office is closed, from its today on, earliest first (ADR-0071). */
+  closedDays: ClosedDay[];
 }
 
 export type OfficeHoursRequest = Omit<OfficeHours, 'description'>;

@@ -109,6 +109,9 @@
               <th scope="col" [class.today]="day.isToday" [class.past]="day.isPast">
                 <span class="dow">{{ day.start | date: 'EEE' }}</span>
                 <span class="dom">{{ day.start | date: 'd MMM' }}</span>
+                @if (day.closed) {
+                  <span class="closed-tag text-muted">{{ day.closed }}</span>
+                }
               </th>
             }
           </tr>
@@ -203,6 +206,9 @@
                       [attr.aria-label]="weekOfLabel(d.day.start)"
                       >{{ d.day.start | date: 'd' }}</a
                     >
+                    @if (d.day.closed) {
+                      <span class="closed-tag text-muted">{{ d.day.closed }}</span>
+                    }
                     @for (item of d.items; track item.key) {
                       @if (item.entry; as entry) {
                         <a

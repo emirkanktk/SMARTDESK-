@@ -305,6 +305,40 @@ namespace SmartDesk.Infrastructure.Persistence.Migrations
                     b.ToTable("CalendarFeeds");
                 });
 
+            modelBuilder.Entity("SmartDesk.Domain.Entities.ClosedDay", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<TimeOnly?>("ClosesAt")
+                        .HasColumnType("time without time zone");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("CreatedByUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateOnly>("Date")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Date")
+                        .IsUnique();
+
+                    b.ToTable("ClosedDays", t =>
+                        {
+                            t.HasCheckConstraint("CK_ClosedDays_ClosesAfterMidnight", "\"ClosesAt\" IS NULL OR \"ClosesAt\" > '00:00:00'");
+                        });
+                });
+
             modelBuilder.Entity("SmartDesk.Domain.Entities.FavoriteResource", b =>
                 {
                     b.Property<Guid>("UserId")

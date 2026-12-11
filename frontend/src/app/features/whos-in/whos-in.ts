@@ -14,6 +14,7 @@ import {
   startOfDay,
   toDateParam,
 } from '../../shared/utils/date-time';
+import { closureRefusal } from '../../shared/utils/closed-days';
 import { initialsOf } from '../../shared/utils/initials';
 
 /** How soon after a booking changes the list is asked for again: changes come in bursts. */
@@ -92,6 +93,12 @@ export class WhosIn {
     return count === 1
       ? $localize`:@@whosIn.one:1 person is in the office on ${day}:day:.`
       : $localize`:@@whosIn.many:${count}:count: people are in the office on ${day}:day:.`;
+  });
+
+  /** The office is closed that day, or closes early (ADR-0071), in words; null when it's open. */
+  protected readonly closedNotice = computed(() => {
+    const closed = this.whosIn()?.closed;
+    return closed ? closureRefusal(closed, this.locale) : null;
   });
 
   protected readonly teamCount = computed(

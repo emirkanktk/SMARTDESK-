@@ -96,6 +96,20 @@ When the office is open (ADR-0046): one row, seeded by migration, which an Admin
 | ClosesAt | time | after `OpensAt`, the same day; seeded 18:00 |
 | Workdays | int | flags, Monday = 1 to Sunday = 64, at least one; seeded Monday to Friday (31) |
 
+### ClosedDay (ADR-0071)
+
+A day the office is closed - a public holiday, or any other an Admin closes - on the office's
+calendar: shut from its midnight, or `ClosesAt`, to the next midnight. Nothing is booked then.
+
+| Field | Type | Notes |
+|---|---|---|
+| Id | Guid | key |
+| Date | date | the office's date, unique |
+| Name | string (150) | why: "Republic Day" |
+| ClosesAt | time? | on a day it closes early, from when: after midnight, on the quarter hour; null: all day |
+| CreatedByUserId | Guid? | the Admin who closed it, with no FK across the Identity boundary |
+| CreatedAt | DateTime | UTC |
+
 ### Resource
 
 | Field | Type | Notes |
@@ -419,6 +433,12 @@ erDiagram
         time ClosesAt
         int Workdays "Monday = 1 ... Sunday = 64"
     }
+    ClosedDay {
+        uuid Id PK
+        date Date UK
+        string Name
+        time ClosesAt "null: all day"
+    }
     Resource {
         uuid Id PK
         uuid ResourceTypeId FK
@@ -612,6 +632,7 @@ erDiagram
   day's for reception, and the old ones to delete; `Visits(ArrivedAt)` - the ones just arrived,
   for the lobby screens' welcome (ADR-0069). An invitation is found by its id, then its token's
   hash checked.
+- `ClosedDays(Date)` - unique: one closed day a date, and the ones in a range (ADR-0071).
 
 ## Constraints
 
@@ -620,6 +641,8 @@ erDiagram
 - `CK_WaitlistEntries_EndAfterStart` - and for waiting list entries.
 - `CK_OfficeHours_Single` (`"Id" = 1`), `CK_OfficeHours_OpensBeforeCloses` and
   `CK_OfficeHours_Workdays` (1 to 127) - one row of office hours that make sense (ADR-0046).
+- `CK_ClosedDays_ClosesAfterMidnight` - `ClosesAt` is null or after midnight: closed from
+  midnight is closed all day (ADR-0071).
 - `EX_Reservations_NoOverlap` - `EXCLUDE USING gist ("ResourceId" WITH =,
   tstzrange("StartDateTime", "EndDateTime", '[)') WITH &&) WHERE ("Status" IN (0, 2))`: no two
   reservations of one resource that hold their time - `Confirmed`, or `Pending` approval
@@ -706,6 +729,12 @@ erDiagram
     however it was said - and not at all when they said it themselves. A visit arrived can't be
     called off, and one not arrived can't be left. The single definition lives in
     `SmartDesk.Domain.Rules.VisitRules` and `VisitSteps`.
+15. **Closed days (ADR-0071).** Nothing of any kind is booked, moved, extended or offered from
+    the waiting list into a time the office is shut, and no visitor is expected then; the booking
+    policy keeps to it after the resource's lock. Closing a day, which takes every resource's
+    lock, ends the bookings it runs into only when the Admin says so: those that start before it
+    shuts are cut short, the others cancelled, and their people told why. A day is closed from
+    the office's today to `ClosedDayRules.MaxDaysAhead` (732) days on.
 
 ## Concurrency (formerly an open question)
 

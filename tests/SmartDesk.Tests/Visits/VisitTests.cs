@@ -464,4 +464,17 @@ public sealed class VisitTests : IDisposable
     {
         VisitRules.FirstName(name).Should().Be(first);
     }
+
+    [Fact]
+    public async Task A_visitor_isnt_expected_while_the_office_is_shut()
+    {
+        await _database.AddClosedDayAsync(new DateOnly(2026, 12, 10), "Founders' Day");
+        await _database.AddClosedDayAsync(new DateOnly(2026, 12, 11), "Founders' Day eve", new TimeOnly(13, 0));
+
+        var refused = await FluentActions.Awaiting(() => RegisterAsync(inHours: 24)).Should().ThrowAsync<ValidationException>();
+        refused.Which.Errors.Should().ContainSingle().Which.Should().Match<FluentValidation.Results.ValidationFailure>(e =>
+            e.PropertyName == "ExpectedAt" && e.ErrorMessage == "The office is closed on Thursday 10 December 2026: Founders' Day.");
+        await FluentActions.Awaiting(() => RegisterAsync(inHours: 52)).Should().ThrowAsync<ValidationException>();
+        await RegisterAsync(inHours: 50);
+    }
 }

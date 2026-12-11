@@ -198,6 +198,30 @@ describe('audit text', () => {
     ]);
   });
 
+  it('names a closed day by its date and why, its date in words (ADR-0071)', () => {
+    const closed = entry({
+      entityType: 'ClosedDay',
+      entityId: 'closed-1',
+      resourceId: null,
+      label: '2026-10-28 Republic Day Eve',
+      changes: [
+        { property: 'Date', old: null, new: '2026-10-28' },
+        { property: 'Name', old: null, new: 'Republic Day Eve' },
+        { property: 'ClosesAt', old: null, new: '13:00:00' },
+        { property: 'CreatedByUserId', old: null, new: 'u-ayse' },
+        { property: 'CreatedAt', old: null, new: utc('2026-10-19T10:00') },
+      ],
+    });
+
+    expect(entityLabel('ClosedDay')).toBe('Day the office is closed');
+    expect(subject(closed, context)).toBe('Wed 28 Oct 2026 · Republic Day Eve');
+    expect(changeLines(closed, context)).toEqual([
+      { label: 'Day', text: 'Wed 28 Oct 2026' },
+      { label: 'Name', text: 'Republic Day Eve' },
+      { label: 'Closes', text: '13:00:00' },
+    ]);
+  });
+
   it('leaves out what the subject already says, and what nobody needs to read', () => {
     const created = changeLines(
       entry({

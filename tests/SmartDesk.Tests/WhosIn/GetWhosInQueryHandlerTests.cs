@@ -212,4 +212,13 @@ public sealed class GetWhosInQueryHandlerTests : IDisposable
     [InlineData(null, 9999, false)]
     public void Validator_takes_known_zones_and_days_this_side_of_the_calendars_ends(string? zone, int year, bool valid) =>
         new GetWhosInQueryValidator().Validate(new GetWhosInQuery(new DateOnly(year, 12, 31), zone)).IsValid.Should().Be(valid);
+
+    [Fact]
+    public async Task A_day_the_office_is_closed_says_so()
+    {
+        await _database.AddClosedDayAsync(new DateOnly(2026, 10, 5), "Founders' Day");
+
+        (await WhosInAsync(_admin)).Closed!.Name.Should().Be("Founders' Day");
+        (await WhosInAsync(_admin, new DateOnly(2026, 10, 6))).Closed.Should().BeNull();
+    }
 }

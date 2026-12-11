@@ -1,11 +1,17 @@
+using SmartDesk.Application.Features.ClosedDays.Common;
 using SmartDesk.Application.Features.Reservations.Common;
 using SmartDesk.Domain.Entities;
 
 namespace SmartDesk.Application.Features.BookingRules.Common;
 
 // The rules bookings keep to (ADR-0046): the office's hours, each kind's own rules, and how far
-// a kind's rules may go - which is also what every booking keeps to.
-public sealed record BookingRulesDto(OfficeHoursDto OfficeHours, IReadOnlyList<ResourceTypeRulesDto> Types, RuleBoundsDto Bounds);
+// a kind's rules may go - which is also what every booking keeps to; and the days the office is
+// closed from today on (ADR-0071), earliest first.
+public sealed record BookingRulesDto(
+    OfficeHoursDto OfficeHours,
+    IReadOnlyList<ResourceTypeRulesDto> Types,
+    RuleBoundsDto Bounds,
+    IReadOnlyList<ClosedDayDto> ClosedDays);
 
 // Description: the hours as the request's language writes them, "Mon-Fri 09:00-18:00".
 public sealed record OfficeHoursDto(

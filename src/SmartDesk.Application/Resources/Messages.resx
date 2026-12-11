@@ -1167,4 +1167,88 @@
   <data name="Property_Step" xml:space="preserve">
     <value>Step</value>
   </data>
+  <data name="Rules_DayFormat" xml:space="preserve">
+    <value>dddd d MMMM yyyy</value>
+  </data>
+  <data name="Rules_OfficeClosed" xml:space="preserve">
+    <value>The office is closed on {0}: {1}.</value>
+  </data>
+  <data name="Rules_OfficeClosesEarly" xml:space="preserve">
+    <value>The office closes at {0} on {1}: {2}.</value>
+  </data>
+  <data name="Rules_DateOfficeClosed" xml:space="preserve">
+    <value>The office is closed that day: {0}.</value>
+  </data>
+  <data name="Rules_DateOfficeClosesEarly" xml:space="preserve">
+    <value>The office closes at {0} that day: {1}.</value>
+  </data>
+  <data name="ClosedDays_InPast" xml:space="preserve">
+    <value>A day that's past can't be closed.</value>
+  </data>
+  <data name="ClosedDays_TooFarAhead" xml:space="preserve">
+    <value>A day can be closed at most {0} days ahead.</value>
+  </data>
+  <data name="ClosedDays_ClosesAtMidnight" xml:space="preserve">
+    <value>A day closed from midnight is closed all day: leave the time empty.</value>
+  </data>
+  <data name="ClosedDays_Exists" xml:space="preserve">
+    <value>The office is already closed on {0}.</value>
+  </data>
+  <data name="ClosedDays_HasBookings" xml:space="preserve">
+    <value>{0} booking(s) run into the time the office would be closed. Look at them, then close it with them cancelled or cut short.</value>
+  </data>
+  <data name="ClosedDays_UnknownYear" xml:space="preserve">
+    <value>Turkey's public holidays for {0} aren't known yet: the dates of the religious holidays are published about a year ahead. Known years: {1}.</value>
+  </data>
+  <data name="Holiday_NewYear" xml:space="preserve">
+    <value>New Year's Day</value>
+  </data>
+  <data name="Holiday_Sovereignty" xml:space="preserve">
+    <value>National Sovereignty and Children's Day</value>
+  </data>
+  <data name="Holiday_Labour" xml:space="preserve">
+    <value>Labour and Solidarity Day</value>
+  </data>
+  <data name="Holiday_Youth" xml:space="preserve">
+    <value>Commemoration of Atatürk, Youth and Sports Day</value>
+  </data>
+  <data name="Holiday_Democracy" xml:space="preserve">
+    <value>Democracy and National Unity Day</value>
+  </data>
+  <data name="Holiday_Victory" xml:space="preserve">
+    <value>Victory Day</value>
+  </data>
+  <data name="Holiday_RepublicEve" xml:space="preserve">
+    <value>Republic Day eve</value>
+  </data>
+  <data name="Holiday_Republic" xml:space="preserve">
+    <value>Republic Day</value>
+  </data>
+  <data name="Holiday_RamazanEve" xml:space="preserve">
+    <value>Ramadan Feast eve</value>
+  </data>
+  <data name="Holiday_Ramazan" xml:space="preserve">
+    <value>Ramadan Feast, day {0}</value>
+  </data>
+  <data name="Holiday_KurbanEve" xml:space="preserve">
+    <value>Feast of the Sacrifice eve</value>
+  </data>
+  <data name="Holiday_Kurban" xml:space="preserve">
+    <value>Feast of the Sacrifice, day {0}</value>
+  </data>
+  <data name="Push_Inbox_CancelledByClosedDay" xml:space="preserve">
+    <value>{0} closed the office, so a booking you're on was cancelled</value>
+  </data>
+  <data name="Push_Inbox_ShortenedByClosedDay" xml:space="preserve">
+    <value>{0} closed the office early, so a booking you're on ends sooner</value>
+  </data>
+  <data name="Property_Date" xml:space="preserve">
+    <value>Date</value>
+  </data>
+  <data name="Property_ClosesAt" xml:space="preserve">
+    <value>Closes At</value>
+  </data>
+  <data name="Property_Year" xml:space="preserve">
+    <value>Year</value>
+  </data>
 </root>

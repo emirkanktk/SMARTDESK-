@@ -58,6 +58,17 @@ public static class ConflictCodes
     // skipped like a date that isn't free. Only ever a date's code, never a response's.
     public const string OutsideOfficeHours = "outside-office-hours";
 
+    // A date of a series on a day the office is closed, or after it closes early (ADR-0071):
+    // skipped like a date that isn't free, whatever the kind. Only ever a date's code.
+    public const string OfficeClosed = "office-closed";
+
+    // Closing a day that's closed already (ADR-0071): open it again first to change it.
+    public const string ClosedDayExists = "closed-day-exists";
+
+    // Closing a day that has bookings on it, without saying what happens to them: look at them
+    // (GET /api/closed-days/plan), then close it with cancelReservations.
+    public const string ClosedDayHasBookings = "closed-day-has-bookings";
+
     // Approving or declining a booking that isn't waiting for approval (ADR-0049): approved or
     // declined already, cancelled, or never asked for one.
     public const string NotAwaitingApproval = "not-awaiting-approval";

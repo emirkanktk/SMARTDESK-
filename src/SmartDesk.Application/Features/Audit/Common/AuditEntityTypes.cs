@@ -12,6 +12,7 @@ public static class AuditEntityTypes
     public const string ResourceBlock = "ResourceBlock";
     public const string ResourceType = "ResourceType";
     public const string OfficeHours = "OfficeHours";
+    public const string ClosedDay = "ClosedDay";
     public const string FloorPlan = "FloorPlan";
     public const string IssueReport = "IssueReport";
     public const string User = "User";
@@ -24,7 +25,7 @@ public static class AuditEntityTypes
     {
         ["bookings"] = [Reservation, Attendee],
         ["resources"] = [Resource, ResourceFeature, ResourceTeam, ResourcePhoto, ResourceBlock, FloorPlan, LobbyScreen],
-        ["rules"] = [ResourceType, OfficeHours],
+        ["rules"] = [ResourceType, OfficeHours, ClosedDay],
         ["problems"] = [IssueReport],
         ["accounts"] = [User, UserRole, Passkey],
         ["announcements"] = [Announcement],

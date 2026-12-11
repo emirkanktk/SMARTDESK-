@@ -24,6 +24,7 @@ public interface IApplicationDbContext
     DbSet<IssueReportPhoto> IssueReportPhotos { get; }
     DbSet<WaitlistEntry> WaitlistEntries { get; }
     DbSet<OfficeHours> OfficeHours { get; }
+    DbSet<ClosedDay> ClosedDays { get; }
     DbSet<CalendarFeed> CalendarFeeds { get; }
     DbSet<FavoriteResource> FavoriteResources { get; }
     DbSet<AuditEntry> AuditEntries { get; }
@@ -55,6 +56,11 @@ public interface IApplicationDbContext
     // locks first and its resource locks after them - one resource, or several at once in the
     // order of their ids - so locks can't cycle.
     Task LockReservationAsync(Guid reservationId, CancellationToken cancellationToken = default);
+
+    // The same lock on several reservations at once, taken in the order of their ids, as a
+    // transaction that locks them one by one takes them: closing the office for a day ends
+    // every booking on it (ADR-0071).
+    Task LockReservationsAsync(IReadOnlyCollection<Guid> reservationIds, CancellationToken cancellationToken = default);
 
     // Must run inside a transaction. Locks one person's bookings until that transaction ends,
     // so two of theirs can't both pass a limit on how many they may have (ADR-0046). Taken

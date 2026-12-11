@@ -27,8 +27,9 @@ public sealed class GetUsageReportQueryHandler(IApplicationDbContext db, IIdenti
 
         // Utilization is booked time within the office's hours (ADR-0046), read in the zone the
         // report is for, as its days are. A desk booked overnight or a car over the weekend still
-        // counts in BookedHours, but not against the office day.
-        var office = OfficeWeek.Of(await db.OfficeHours.AsNoTracking().SingleAsync(cancellationToken), zone);
+        // counts in BookedHours, but not against the office day. A day the office is closed
+        // (ADR-0071) has no office day to measure against.
+        var office = await OfficeWeeks.ForDaysAsync(db, request.From, request.To, zone, cancellationToken);
         var workingWindows = office.OpenBetween(fromUtc, toUtc);
         var hoursPerResource = workingWindows.Sum(w => (w.End - w.Start).TotalHours);
 

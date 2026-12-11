@@ -6,6 +6,7 @@ using SmartDesk.Application.Features.Accounts.Common;
 using SmartDesk.Application.Features.Approvals.Common;
 using SmartDesk.Application.Features.Auth.Common;
 using SmartDesk.Application.Features.BookingRules.Common;
+using SmartDesk.Application.Features.ClosedDays.Common;
 using SmartDesk.Application.Features.Issues.Common;
 using SmartDesk.Application.Features.Meetings.Common;
 using SmartDesk.Application.Features.Push.Common;
@@ -62,6 +63,9 @@ public static class DependencyInjection
 
         // Where a closed resource's bookings go instead of being cancelled (ADR-0070).
         services.AddScoped<BookingMoves>();
+
+        // Closing the office for a day, and what it does to the bookings on it (ADR-0071).
+        services.AddScoped<OfficeClosing>();
 
         // A booking or a move that clashes says what would do instead (ADR-0042). Registered
         // after MediatR's own, so it runs inside validation: a request that isn't valid never

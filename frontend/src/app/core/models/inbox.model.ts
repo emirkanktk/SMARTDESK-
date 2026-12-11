@@ -30,6 +30,10 @@ export const INBOX_MESSAGE_KINDS = [
   // A booking the reader is on moved off a resource being closed (ADR-0070): the resource name
   // is where it is now, the former one where it was, the reason why that one closed.
   'MovedByBlock',
+  // The office was closed for a day a booking the reader is on runs into (ADR-0071): cancelled,
+  // or cut short when it starts before the office closes. The reason is the closed day's name.
+  'CancelledByClosedDay',
+  'ShortenedByClosedDay',
 ] as const;
 export type InboxMessageKind = (typeof INBOX_MESSAGE_KINDS)[number];
 
@@ -58,7 +62,8 @@ export interface InboxMessage {
   note: string | null;
   /**
    * Why someone can't come, in a MeetingDeclined or SeriesDeclined message to the organizer;
-   * why the resource was closed, in a CancelledByBlock (ADR-0038) or MovedByBlock (ADR-0070).
+   * why the resource was closed, in a CancelledByBlock (ADR-0038) or MovedByBlock (ADR-0070);
+   * why the office was, in a CancelledByClosedDay or ShortenedByClosedDay (ADR-0071).
    */
   reason: string | null;
   /** Where a MovedByBlock message's booking was before it moved (ADR-0070). */
