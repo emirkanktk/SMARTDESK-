@@ -133,6 +133,67 @@ public sealed class PushTests(PostgresApiFixture fixture)
         });
     }
 
+    [Fact]
+    public async Task A_kind_someone_turned_off_stays_off_their_devices_until_they_turn_it_on_again()
+    {
+        var pushService = new PushService();
+        var (host, _) = PushHost(pushService);
+        var mehmet = await ClientAsync(host, "employee2@smartdesk.local");
+        var manager = await ClientAsync(host, "manager@smartdesk.local");
+        var admin = await ClientAsync(host, "admin@smartdesk.local");
+        var mehmetId = (await mehmet.GetFromJsonAsync<Me>("/api/auth/me"))!.Id;
+        using var device = new Device();
+        (await mehmet.PutAsJsonAsync("/api/push/subscription", device.Subscription)).StatusCode
+            .Should().Be(HttpStatusCode.NoContent);
+
+        var everything = (await mehmet.GetFromJsonAsync<Preferences>("/api/notification-preferences"))!;
+        everything.Should().Be(new Preferences(true, true, true, true, true, true, null, null, "08:30:00", "Europe/Istanbul"));
+        var halfOpen = await mehmet.PutAsJsonAsync("/api/notification-preferences", everything with { QuietFrom = "22:00" });
+        halfOpen.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        using (var problem = JsonDocument.Parse(await halfOpen.Content.ReadAsStringAsync()))
+        {
+            problem.RootElement.GetProperty("errors").TryGetProperty("QuietFrom", out _).Should().BeTrue();
+        }
+
+        var saved = await mehmet.PutAsJsonAsync("/api/notification-preferences", everything with { Meetings = false });
+        saved.StatusCode.Should().Be(HttpStatusCode.OK);
+        (await saved.Content.ReadFromJsonAsync<Preferences>())!.Meetings.Should().BeFalse();
+
+        try
+        {
+            // The invitation goes to his inbox, not his phone; the test he asks for next is the first
+            // thing his phone gets.
+            var room = await AddRoomAsync(admin);
+            (await manager.PostAsJsonAsync("/api/reservations", new
+            {
+                resourceId = room,
+                startDateTime = Start(13),
+                endDateTime = Start(14),
+                attendeeIds = new[] { mehmetId },
+            })).StatusCode.Should().Be(HttpStatusCode.Created);
+            (await mehmet.PostAsync("/api/push/test", null)).StatusCode.Should().Be(HttpStatusCode.Accepted);
+            (await pushService.NextAsync(device, _ => true)).Notification.Tag.Should().Be("test");
+
+            (await mehmet.PutAsJsonAsync("/api/notification-preferences", everything)).StatusCode.Should().Be(HttpStatusCode.OK);
+            (await manager.PostAsJsonAsync("/api/reservations", new
+            {
+                resourceId = room,
+                startDateTime = Start(15),
+                endDateTime = Start(16),
+                attendeeIds = new[] { mehmetId },
+            })).StatusCode.Should().Be(HttpStatusCode.Created);
+            (await pushService.NextAsync(device, _ => true)).Notification.Tag.Should().StartWith("inbox-");
+        }
+        finally
+        {
+            await mehmet.PutAsJsonAsync("/api/notification-preferences", everything);
+            await mehmet.SendAsync(new HttpRequestMessage(HttpMethod.Delete, "/api/push/subscription")
+            {
+                Content = JsonContent.Create(new { endpoint = device.Endpoint }),
+            });
+        }
+    }
+
     // A host with notifications on: VAPID keys of its own, and the stand-in push service.
     private (WebApplicationFactory<Program> Host, string PublicKey) PushHost(PushService pushService)
     {
@@ -322,6 +383,18 @@ public sealed class PushTests(PostgresApiFixture fixture)
     private sealed record Notification(string Title, string Body, string Tag, string Url);
 
     private sealed record Status(bool Enabled, string? PublicKey);
+
+    private sealed record Preferences(
+        bool MorningSummary,
+        bool Reminders,
+        bool Meetings,
+        bool Bookings,
+        bool Visitors,
+        bool Announcements,
+        string? QuietFrom,
+        string? QuietUntil,
+        string SummaryAt,
+        string TimeZone);
 
     private sealed record TestSent(int Devices);
 

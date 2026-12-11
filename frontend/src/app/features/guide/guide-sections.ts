@@ -191,6 +191,7 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
       $localize`:@@guide.you.switches:Switch between Türkçe and English, and between light and dark, at the top of the page.`,
       $localize`:@@guide.you.profile:Change your name or password from the menu under your name.`,
       $localize`:@@guide.you.notifications:Allow desktop notifications to see reminders and messages when SmartDesk isn't in front of you.`,
+      $localize`:@@guide.you.notificationChoices:Choose on your profile which notifications you get - a morning summary of your day, reminders, meetings and more - and the quiet hours none comes in.`,
     ],
     link: { path: '/profile', label: $localize`:@@guide.you.link:My profile` },
   },

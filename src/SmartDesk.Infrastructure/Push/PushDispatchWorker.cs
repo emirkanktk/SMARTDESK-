@@ -10,19 +10,22 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using SmartDesk.Application.Common.Interfaces;
 using SmartDesk.Application.Common.Localization;
+using SmartDesk.Application.Features.Notifications.Common;
 using SmartDesk.Application.Features.Push.Common;
 using SmartDesk.Domain.Entities;
 using SmartDesk.Domain.Enums;
+using SmartDesk.Domain.Rules;
 using SmartDesk.Infrastructure.Persistence;
 
 namespace SmartDesk.Infrastructure.Push;
 
 // Sends what PushQueue collects (ADR-0056): each notice to every device its recipients turned
-// notifications on in, if their account is active - written in the owner's language with the times in
-// the office's zone, with the owner's unread count for the app's icon (ADR-0058), encrypted for the
-// device (RFC 8291) and signed with the server's key (RFC 8292). A
-// device its push service no longer knows (404, 410) is forgotten. Anything else that fails is logged
-// and the next goes out: the inbox has the message anyway, and a reminder that waits comes too late.
+// notifications on in, if their account is active and they want that kind then (ADR-0072) -
+// written in the owner's language with the times in the office's zone, with the owner's unread
+// count for the app's icon (ADR-0058), encrypted for the device (RFC 8291) and signed with the
+// server's key (RFC 8292). A device its push service no longer knows (404, 410) is forgotten.
+// Anything else that fails is logged and the next goes out: the inbox has the message anyway, and a
+// reminder that waits comes too late.
 public sealed class PushDispatchWorker(
     PushQueue queue,
     IServiceScopeFactory scopes,
@@ -79,6 +82,13 @@ public sealed class PushDispatchWorker(
         var zone = await OfficeZoneAsync(db, cancellationToken);
         var client = httpClients.CreateClient(HttpClientName);
 
+        // What each owner wants on their devices (ADR-0072), and the office's clock their quiet hours
+        // are on.
+        var preferences = await db.NotificationPreferences.AsNoTracking()
+            .Where(p => owners.Contains(p.UserId))
+            .ToDictionaryAsync(p => p.UserId, cancellationToken);
+        var officeTime = TimeOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(timeProvider.GetUtcNow().UtcDateTime, zone));
+
         // The number on the app's icon (ADR-0058): each owner's unread messages as they stand now,
         // this notice's own message among them.
         var unread = await db.InboxMessages.AsNoTracking()
@@ -90,7 +100,8 @@ public sealed class PushDispatchWorker(
         var gone = new List<PushSubscription>();
         foreach (var device in devices)
         {
-            if (!languages.TryGetValue(device.UserId, out var language))
+            if (!languages.TryGetValue(device.UserId, out var language)
+                || !NotificationGroups.Allows(preferences.GetValueOrDefault(device.UserId), notice, officeTime))
             {
                 continue;
             }
@@ -188,6 +199,7 @@ public sealed class PushDispatchWorker(
         PushTopic.StartingSoon or PushTopic.ReleaseWarning or PushTopic.EndingSoon => TimeSpan.FromMinutes(15),
         PushTopic.Released => TimeSpan.FromHours(1),
         PushTopic.Test => TimeSpan.FromMinutes(5),
+        PushTopic.MorningSummary => NotificationRules.SummaryLateBy,
         _ => TimeSpan.FromDays(1),
     };
 

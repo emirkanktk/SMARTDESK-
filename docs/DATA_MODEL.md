@@ -383,6 +383,35 @@ deleted 30 days after `ExpectedAt`, the visitor's name with it.
 | ArrivedAt | DateTime? | UTC, when they arrived, written once; null until then |
 | LeftAt | DateTime? | UTC, when they left; only after `ArrivedAt` |
 
+### NotificationPreferences (ADR-0072)
+
+Which kinds of notification someone wants on their devices, and the hours none comes. One row an
+account, made the first time they save; without one, every kind comes at any hour. Not in the
+history (ADR-0052), like the devices themselves.
+
+| Field | Type | Notes |
+|---|---|---|
+| UserId | Guid | key: the account, with no FK across the Identity boundary |
+| MorningSummary | bool | each working day's summary |
+| Reminders | bool | before a booking starts, its release warning, the release, before it ends |
+| Meetings | bool | invitations, a meeting's or a series' changes, the answers |
+| Bookings | bool | the rest of the inbox: approvals, cancellations, moves, the waiting list |
+| Visitors | bool | a visitor of theirs has arrived |
+| Announcements | bool | an Admin's announcement |
+| QuietFrom | time? | quiet hours' start, on the office's clock, on the quarter hour |
+| QuietUntil | time? | their end, not itself quiet; before `QuietFrom` when they run past midnight |
+| UpdatedAt | DateTime | UTC |
+
+### MorningSummaryDay (ADR-0072)
+
+A day the morning summary went out: the key makes it once a day, whichever server sends it.
+
+| Field | Type | Notes |
+|---|---|---|
+| Date | date | key: the office's date |
+| SentAt | DateTime | UTC, when it was claimed |
+| Recipients | int | how many it went to |
+
 ## Relationships
 
 Solid lines are foreign keys in the database. Dotted lines are account ids kept as plain values,
@@ -555,6 +584,12 @@ erDiagram
         string TokenHash "SHA-256 of its link's token"
         datetime ArrivedAt "when they arrived, or none"
     }
+    NotificationPreferences {
+        uuid UserId PK "the account"
+        bool MorningSummary
+        time QuietFrom "quiet hours, or none"
+        time QuietUntil
+    }
 
     ApplicationUser |o--o{ ApplicationUser : manages
     ApplicationUser ||--o{ UserSession : "signs in with"
@@ -584,6 +619,7 @@ erDiagram
     ApplicationUser ||..o{ PushSubscription : "is notified on"
     ApplicationUser |o..o{ Announcement : posts
     ApplicationUser ||..o{ Visit : "is visited in"
+    ApplicationUser ||..o| NotificationPreferences : "chooses what comes in"
 ```
 
 - A resource with no `ResourceTeam` rows is shared by everyone (ADR-0022).
@@ -643,6 +679,8 @@ erDiagram
   `CK_OfficeHours_Workdays` (1 to 127) - one row of office hours that make sense (ADR-0046).
 - `CK_ClosedDays_ClosesAfterMidnight` - `ClosesAt` is null or after midnight: closed from
   midnight is closed all day (ADR-0071).
+- `CK_NotificationPreferences_QuietHours` - quiet hours have both ends or neither, and don't
+  end when they start (ADR-0072).
 - `EX_Reservations_NoOverlap` - `EXCLUDE USING gist ("ResourceId" WITH =,
   tstzrange("StartDateTime", "EndDateTime", '[)') WITH &&) WHERE ("Status" IN (0, 2))`: no two
   reservations of one resource that hold their time - `Confirmed`, or `Pending` approval

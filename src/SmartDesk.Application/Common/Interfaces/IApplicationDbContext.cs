@@ -32,6 +32,8 @@ public interface IApplicationDbContext
     DbSet<LobbyScreen> LobbyScreens { get; }
     DbSet<Announcement> Announcements { get; }
     DbSet<Visit> Visits { get; }
+    DbSet<NotificationPreferences> NotificationPreferences { get; }
+    DbSet<MorningSummaryDay> MorningSummaryDays { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 

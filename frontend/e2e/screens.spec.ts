@@ -76,6 +76,14 @@ const ADMIN: Screen[] = [
   { path: '/resources/qr-labels' },
   { path: '/guide' },
   { path: '/change-password' },
+  {
+    path: '/profile',
+    // With quiet hours ticked, so their times are checked too; nothing is saved.
+    act: async (page) => {
+      await page.locator('#notification-preferences input[formcontrolname=quiet]').check();
+      await expect(page.locator('#quiet-from')).toBeVisible();
+    },
+  },
 ];
 
 // A manager's booking form has the list of whom to invite (ADR-0032), and their inbox the

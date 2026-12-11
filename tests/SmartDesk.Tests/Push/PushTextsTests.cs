@@ -234,4 +234,40 @@ public sealed class PushTextsTests
         Compose(shortened, Turkish).Body.Should().Be("Desk 4, 21 Eki Çar 14:00–15:00. Republic Day eve");
         Compose(shortened, English).Url.Should().Be(PushTexts.InboxUrl);
     }
+
+    [Fact]
+    public void A_morning_summary_tells_the_day_ahead_on_the_offices_clock()
+    {
+        // 09:00-18:00 and 10:00-11:00 in Istanbul, with two more, four of the team in and a visitor.
+        var summary = new MorningSummary(
+            [new SummaryBooking("Desk 3-02", Start.AddHours(-5), Start.AddHours(4)), new SummaryBooking("Board Room", Start.AddHours(-4), Start.AddHours(-3))],
+            MoreBookings: 2,
+            TeamIn: 4,
+            Visitors: 1);
+        var notice = new PushNotice(PushTopic.MorningSummary, [Guid.NewGuid()]) { Summary = summary };
+
+        var english = PushTexts.Compose(notice, English, Istanbul, Grace);
+        var turkish = PushTexts.Compose(notice, Turkish, Istanbul, Grace);
+
+        english.Title.Should().Be("Today at the office");
+        english.Body.Should().Be(
+            "09:00–18:00 Desk 3-02 · 10:00–11:00 Board Room · +2 more · Your team in the office: 4 · Visitors you're expecting: 1");
+        english.Url.Should().Be(PushTexts.DashboardUrl);
+        english.Tag.Should().Be("morning-summary");
+        turkish.Title.Should().Be("Bugün ofiste");
+        turkish.Body.Should().Be(
+            "09:00–18:00 Desk 3-02 · 10:00–11:00 Board Room · +2 rezervasyon daha · Ofisteki ekip arkadaşlarınız: 4 · Beklediğiniz ziyaretçiler: 1");
+    }
+
+    [Fact]
+    public void A_morning_summary_leaves_out_what_there_is_none_of_and_says_when_the_office_closes_early()
+    {
+        var summary = new MorningSummary([], 0, 0, Visitors: 2, ClosesAt: new TimeOnly(13, 0), ClosedFor: "Republic Day Eve");
+        var notice = new PushNotice(PushTopic.MorningSummary, [Guid.NewGuid()]) { Summary = summary };
+
+        PushTexts.Compose(notice, English, Istanbul, Grace).Body
+            .Should().Be("Visitors you're expecting: 2 · The office closes at 13:00: Republic Day Eve");
+        PushTexts.Compose(notice, Turkish, Istanbul, Grace).Body
+            .Should().Be("Beklediğiniz ziyaretçiler: 2 · Ofis 13:00 itibarıyla kapanıyor: Republic Day Eve");
+    }
 }

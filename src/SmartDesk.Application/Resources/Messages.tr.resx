@@ -1251,4 +1251,31 @@
   <data name="Property_Year" xml:space="preserve">
     <value>Yıl</value>
   </data>
+  <data name="Notifications_QuietBothEnds" xml:space="preserve">
+    <value>Sessiz saatlerin bir başlangıcı ve bir bitişi olmalı.</value>
+  </data>
+  <data name="Notifications_QuietEmpty" xml:space="preserve">
+    <value>Sessiz saatler aynı saatte başlayıp bitemez.</value>
+  </data>
+  <data name="Property_QuietFrom" xml:space="preserve">
+    <value>Sessiz saatlerin başlangıcı</value>
+  </data>
+  <data name="Property_QuietUntil" xml:space="preserve">
+    <value>Sessiz saatlerin bitişi</value>
+  </data>
+  <data name="Push_MorningSummary_Title" xml:space="preserve">
+    <value>Bugün ofiste</value>
+  </data>
+  <data name="Push_MorningSummary_More" xml:space="preserve">
+    <value>+{0} rezervasyon daha</value>
+  </data>
+  <data name="Push_MorningSummary_Team" xml:space="preserve">
+    <value>Ofisteki ekip arkadaşlarınız: {0}</value>
+  </data>
+  <data name="Push_MorningSummary_Visitors" xml:space="preserve">
+    <value>Beklediğiniz ziyaretçiler: {0}</value>
+  </data>
+  <data name="Push_MorningSummary_ClosesEarly" xml:space="preserve">
+    <value>Ofis {0} itibarıyla kapanıyor: {1}</value>
+  </data>
 </root>

@@ -20,6 +20,9 @@ public sealed record PushNotice(PushTopic Topic, IReadOnlyCollection<Guid> Recip
 
     // The news an Announcement notice carries.
     public AnnouncementDto? Announcement { get; init; }
+
+    // The day ahead a MorningSummary notice tells of.
+    public MorningSummary? Summary { get; init; }
 }
 
 public enum PushTopic
@@ -47,4 +50,7 @@ public enum PushTopic
 
     // News for the whole office from its Admins (ADR-0065).
     Announcement,
+
+    // Each working day's morning: the day ahead at the office (ADR-0072).
+    MorningSummary,
 }

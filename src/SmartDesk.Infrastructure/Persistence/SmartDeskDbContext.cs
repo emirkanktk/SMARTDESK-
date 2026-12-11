@@ -47,6 +47,8 @@ public class SmartDeskDbContext(DbContextOptions<SmartDeskDbContext> options)
     public DbSet<LobbyScreen> LobbyScreens => Set<LobbyScreen>();
     public DbSet<Announcement> Announcements => Set<Announcement>();
     public DbSet<Visit> Visits => Set<Visit>();
+    public DbSet<NotificationPreferences> NotificationPreferences => Set<NotificationPreferences>();
+    public DbSet<MorningSummaryDay> MorningSummaryDays => Set<MorningSummaryDay>();
 
     public DbSet<UserSession> UserSessions => Set<UserSession>();
 
@@ -106,6 +108,20 @@ public class SmartDeskDbContext(DbContextOptions<SmartDeskDbContext> options)
             entity.ToTable(t => t.HasCheckConstraint(
                 "CK_ClosedDays_ClosesAfterMidnight", "\"ClosesAt\" IS NULL OR \"ClosesAt\" > '00:00:00'"));
         });
+
+        // What each person wants on their devices (ADR-0072), one row a person who changed
+        // anything; quiet hours have both ends or neither, and aren't empty.
+        builder.Entity<NotificationPreferences>(entity =>
+        {
+            entity.HasKey(e => e.UserId);
+            entity.Property(e => e.UserId).ValueGeneratedNever();
+            entity.ToTable(t => t.HasCheckConstraint(
+                "CK_NotificationPreferences_QuietHours",
+                "(\"QuietFrom\" IS NULL AND \"QuietUntil\" IS NULL) OR (\"QuietFrom\" IS NOT NULL AND \"QuietUntil\" IS NOT NULL AND \"QuietFrom\" <> \"QuietUntil\")"));
+        });
+
+        // The days the morning summary went out (ADR-0072): the day is the key, so it goes once.
+        builder.Entity<MorningSummaryDay>(entity => entity.HasKey(e => e.Date));
 
         // The history of changes (ADR-0052): written by the saves themselves, never changed, and
         // listed newest first by Id. Indexed for its filters: one row's history, one resource's,
