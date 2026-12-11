@@ -157,8 +157,9 @@ src/
                           notifiers for reservations, the inbox and problem reports (the Null*
                           ones remain only as unused fallbacks); and the timed jobs, each
                           sending one command every 30 seconds (PeriodicCommandWorker):
-                          reminders, the warning before a release, releasing no-shows, and
-                          asking whether a booking about to end needs longer
+                          reminders, the warning before a release, releasing no-shows,
+                          asking whether a booking about to end needs longer, and each
+                          working morning's summary (MorningSummaryWorker, every minute)
     OpenApi/              Bearer security scheme for Swagger UI
     Middleware/           GlobalExceptionHandler
     Logging/              LoggingSetup: Serilog, a line per request, the user on every line
@@ -243,8 +244,9 @@ to `PushReservationNotifier` or `PushInboxNotifier`, which put a `PushNotice` on
 `IPushSender`. `PushDispatchWorker` writes each notice for every device of its recipients - in the
 owner's language, with the office's time zone (`PushTexts`) - encrypts it for the device
 (`WebPushEncryption`, RFC 8291), signs a VAPID token (`VapidAuthorization`, RFC 8292) and posts it
-to the device's push service, forgetting a device the service no longer knows. Without the
-`WebPush` keys nothing is queued.
+to the device's push service, forgetting a device the service no longer knows. A device whose
+owner turned that kind off, or is in their quiet hours, is skipped (`NotificationGroups`,
+ADR-0072). Without the `WebPush` keys nothing is queued.
 
 The Angular app opens the connection when a session exists and closes it on logout.
 Negotiate does not send cookies (`withCredentials: false`); the hub uses the bearer token,

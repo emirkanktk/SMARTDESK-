@@ -673,6 +673,26 @@ plan by the lift.
   form, a series, extending, the waiting list, the assistant; and closing takes every resource's
   lock, so no booking slips in while it's being closed (ADR-0071).
 
+### 40. The morning summary, and choosing what comes
+
+- Needs step 29: Ayşe's phone with notifications on. As Ayşe, have a booking today that hasn't
+  ended - Desk 5-02 for the afternoon, say - and as Mehmet, her teammate, one too. As Ayşe,
+  **Visitors**: expect someone today.
+- The summary goes at 08:30 on a workday. To show it later in the morning, restart the API with
+  `MorningSummary__At` a minute or two ahead (`10:47`, say; from 05:00 to 12:00); if one went
+  today already, delete today's row of `MorningSummaryDays` first. On the minute Ayşe's locked
+  phone shows **Today at the office**: "13:00–17:00 Desk 5-02 · Your team in the office: 1 ·
+  Visitors you're expecting: 1". Tapping it opens the dashboard.
+- On the phone, **Profile** → **What you're notified about**: each kind, ticked, with what it
+  covers; the summary's says 08:30. Untick **Meetings**, tick **Quiet hours** - from 22:00
+  until 07:00, on the office's clock - and **Save choices**.
+- On the computer, as the manager, invite Ayşe to a meeting: her inbox has the invitation, her
+  phone stays dark. Tick **Meetings** again and the next one comes.
+- Point out: the choices are the account's, so they hold on every device; a notice about the
+  account - a sign-in on a new device - always comes; what's turned off or quiet isn't sent
+  later, the inbox has it anyway; and the summary goes once a day, even with two servers, and
+  not on a day the office is closed (ADR-0072).
+
 ## Talking points
 
 - **Structure:** standalone components and signals, one folder per screen, typed API clients in

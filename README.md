@@ -183,7 +183,10 @@ Docs: [Architecture](docs/ARCHITECTURE.md) · [Data model](docs/DATA_MODEL.md) �
   screen of a phone or a computer even with the app closed - on an iPhone, from the app on its
   home screen. Encrypted for each device and sent through its own push service by the API itself;
   off until the server has its keys ([ADR-0056](docs/DECISIONS.md)). The app's icon shows how
-  many messages are unread, as an app's does ([ADR-0058](docs/DECISIONS.md)).
+  many messages are unread, as an app's does ([ADR-0058](docs/DECISIONS.md)). Each working
+  morning at 08:30, one notification with the day: "09:00–17:00 Desk 5-02 · Your team in the
+  office: 4 · Visitors you're expecting: 1". Each person chooses on their profile which kinds
+  they get, and quiet hours when none comes ([ADR-0072](docs/DECISIONS.md)).
 - **Booking assistant (optional)** - with an Anthropic API key, a conversation in the corner of
   every screen: "a room for 4 tomorrow at 10". It looks things up as the user and offers
   bookings and cancellations as cards. Nothing is booked until the user presses a card's button
@@ -282,6 +285,10 @@ Query strings, which can carry tokens, are never written.
 checked in `CheckIn:GraceMinutes` after its start: 15 by default, from 1 to 60 (ADR-0040).
 For a demo, `CheckIn__GraceMinutes=1` shows a release within a minute or so; the app reads the
 setting from the API, so its texts and times follow.
+
+**The morning summary (ADR-0072)** goes out at `MorningSummary:At` on the office's clock:
+`08:30` by default, from `05:00` to `12:00`; a server that was down then sends it up to three
+hours late, and never twice a day. `MorningSummary__Enabled=false` turns it off.
 
 **Passkeys (ADR-0057).** Signing in with Face ID, a fingerprint or Windows Hello needs no setup,
 only a page opened over https or on `localhost`. A passkey belongs to the domain of the page it
@@ -491,7 +498,7 @@ Full shapes, rules and error codes: [`docs/API_CONTRACTS.md`](docs/API_CONTRACTS
 | Series | `GET /api/reservations/series/preview`, `POST /api/reservations/series`, `POST /api/reservations/{id}/cancel-following` (ADR-0035) |
 | Running over | `GET /api/reservations/{id}/extension`, `POST /api/reservations/{id}/extend` (ADR-0033) |
 | Calendar | `GET /api/reservations/{id}/calendar` (an `.ics` file), `GET`/`POST`/`DELETE /api/calendar/subscription`, `GET /api/calendar/feed.ics?token=` (the link's token, no user) (ADR-0048) |
-| Notifications | `GET /api/push`, `PUT`/`DELETE /api/push/subscription`, `POST /api/push/test` (ADR-0056) |
+| Notifications | `GET /api/push`, `PUT`/`DELETE /api/push/subscription`, `POST /api/push/test` (ADR-0056); `GET`/`PUT /api/notification-preferences` (ADR-0072) |
 | Approvals | `GET /api/approvals`, `POST /api/approvals/{id}/approve`, `POST /api/approvals/{id}/decline` (Admin) (ADR-0049) |
 | Booking rules | `GET /api/booking-rules`, `PUT /api/booking-rules/office-hours` (Admin), `PUT /api/booking-rules/types/{id}` (Admin) (ADR-0046) |
 | Closed days | `GET /api/closed-days?from=&to=`, `GET /api/closed-days/plan?date=&closesAt=`, `POST /api/closed-days`, `DELETE /api/closed-days/{id}`, `GET /api/closed-days/holidays/{year}`, `POST /api/closed-days/holidays` (all but the first Admin) (ADR-0071) |

@@ -2687,3 +2687,67 @@ new tables.
   - The holidays are Turkey's only, and a year has to be added in code once Diyanet publishes it.
   - The calendar and the chart show a closed day by the browser's date: in another time zone
     than the office's, it's the office's date on the browser's day.
+
+## ADR-0072: A morning summary on the phone, and each person choosing which notifications come
+
+**Decision** (amends ADR-0056):
+- **The morning summary.** On each day the office is open - a workday (`OfficeHours.Workdays`)
+  that isn't closed (ADR-0071), nor already shut on one it closes early - at `MorningSummary:At`
+  on the office's clock (`08:30` by default, from `05:00` to `12:00`, checked at start), one
+  notification to each person with notifications on who has a booking that day that hasn't
+  ended - theirs, or one they accepted an invitation to - or a visitor expected who hasn't
+  arrived (ADR-0069): **Today at the office**, "09:00–17:00 Desk 5-02 · 10:00–11:00 Meeting
+  Room B · Your team in the office: 4 · Visitors you're expecting: 1". Three bookings at most,
+  earliest first, then "+N more"; on a day the office closes early, when and why. Nobody with
+  nothing that day gets one. Tapping it opens the dashboard.
+- **Counted as Who's in counts.** Confirmed bookings only, each bringing its owner and whoever
+  accepted; the team is the person's (ADR-0020), and only teammates on what that team may use
+  count, as Who's in marks them (ADR-0063).
+- **Once a day, wherever it runs.** `MorningSummaryWorker` sends `SendMorningSummariesCommand`
+  every minute (`PeriodicCommandWorker`; `MorningSummary:Enabled`, `MorningSummary:IntervalSeconds`).
+  The first run from `At` claims the day by adding its row to `MorningSummaryDays`, the date
+  being the key, and only then composes and queues: another server, or the next run, finds the
+  row and does nothing. A server that was down at `At` sends it up to three hours late
+  (`NotificationRules.SummaryLateBy`), which is its push `TTL` too, so a phone off until noon
+  doesn't get the morning's summary in the afternoon. Without the VAPID keys nothing is claimed.
+- **Six kinds, each on or off.** The morning summary; reminders (before a booking starts, the
+  warning before it's released, the release, before it ends); meetings (invitations, a
+  meeting's or a series' changes, the answers); bookings (the rest of the inbox: approvals,
+  cancellations, moves, the waiting list); visitors (one has arrived); announcements.
+  `NotificationGroups` puts each push topic and inbox kind in one. A notice about the account -
+  a sign-in on a new device (ADR-0062), the test - is in none: it always comes.
+- **Quiet hours.** From and until, on the office's clock and the quarter hour, both or neither;
+  until before from runs past midnight, and the end itself isn't quiet. None of the six comes
+  in them.
+- **Kept per account, applied where notifications go.** A `NotificationPreferences` row an
+  account, made the first time it saves (migration `AddNotificationPreferences`); no row means
+  every kind at any hour, as before. `PushDispatchWorker` reads the recipients' rows with each
+  notice and skips the devices of those who turned its kind off or are in their quiet hours, so
+  every way of sending, now or later, keeps to them without a check of its own.
+  `GET`/`PUT /api/notification-preferences`, the whole set at once.
+- **Where.** A card on the profile under **Notifications**, "What you're notified about": each
+  kind with what it covers - the summary's with its time - and quiet hours behind a tick, in
+  the office's time zone, which it names. The guide says so.
+
+**Why:**
+- A phone that buzzes for every change to every booking gets its notifications turned off
+  altogether, and the one that matters - the warning before a release - goes with them. Turning
+  off a kind keeps the rest.
+- One notification in the morning answers the day's questions - where am I, what's on, who's
+  in - before the commute, without opening the app.
+- In the dispatcher, not in each handler: one place every notice already goes through.
+- Push only: the inbox is the record, and email is for the account alone (ADR-0062), so there's
+  nothing to choose there.
+- Claimed before it's sent: two servers never send two summaries. One that fails between the
+  claim and the sending loses that morning's, the lesser harm. A row rather than a lock or a
+  flag in memory: it outlives a restart, and costs one insert a day.
+
+**Trade-offs:**
+- What a kind turned off or quiet hours hold back is dropped, not delayed: the inbox has it, the
+  lock screen never does.
+- Quiet hours are on the office's clock, not the phone's: away from the office's time zone,
+  they're set as the office tells time.
+- A summary that falls in someone's quiet hours - until 09:00, say - doesn't come that day.
+- The summary is the day as it stood when it went: a booking made after it isn't in it.
+- The choices are the account's, the same on every device; the summary's time is the server's,
+  the same for everyone.

@@ -50,6 +50,10 @@ public static class PushTexts
             PushTopic.Announcement => ForAnnouncement(
                 notice.Announcement ?? throw new ArgumentException("An announcement notice carries it.", nameof(notice)),
                 culture),
+            PushTopic.MorningSummary => ForSummary(
+                notice.Summary ?? throw new ArgumentException("A morning summary notice carries it.", nameof(notice)),
+                culture,
+                zone),
             _ => ForBooking(
                 notice.Topic,
                 notice.Reservation ?? throw new ArgumentException("A booking notice carries its booking.", nameof(notice)),
@@ -106,6 +110,42 @@ public static class PushTexts
                 : Cut(announcement.Body.ReplaceLineEndings(" ")),
             DashboardUrl,
             $"announcement-{announcement.Id}");
+
+    // "Today at the office" / "09:00–18:00 Desk 3-02 · 10:00–11:00 Meeting Room B · Your team in the
+    // office: 4 · Visitors you're expecting: 1": the day ahead at a glance (ADR-0072). It opens the
+    // dashboard, which has the day in full; one tag, so today's replaces yesterday's.
+    private static PushContent ForSummary(MorningSummary summary, CultureInfo culture, TimeZoneInfo zone)
+    {
+        var parts = summary.Bookings
+            .Select(b => $"{Clock(b.Start, zone)}–{Clock(b.End, zone)} {b.ResourceName}")
+            .ToList();
+        if (summary.MoreBookings > 0)
+        {
+            parts.Add(T(culture, nameof(Messages.Push_MorningSummary_More), summary.MoreBookings));
+        }
+
+        if (summary.TeamIn > 0)
+        {
+            parts.Add(T(culture, nameof(Messages.Push_MorningSummary_Team), summary.TeamIn));
+        }
+
+        if (summary.Visitors > 0)
+        {
+            parts.Add(T(culture, nameof(Messages.Push_MorningSummary_Visitors), summary.Visitors));
+        }
+
+        if (summary.ClosesAt is { } closesAt)
+        {
+            parts.Add(T(
+                culture,
+                nameof(Messages.Push_MorningSummary_ClosesEarly),
+                closesAt.ToString("HH:mm", CultureInfo.InvariantCulture),
+                Cut(summary.ClosedFor ?? string.Empty)));
+        }
+
+        return new PushContent(
+            T(culture, nameof(Messages.Push_MorningSummary_Title)), string.Join(" · ", parts), DashboardUrl, "morning-summary");
+    }
 
     private static PushContent ForMessage(InboxMessageDto message, CultureInfo culture, TimeZoneInfo zone)
     {

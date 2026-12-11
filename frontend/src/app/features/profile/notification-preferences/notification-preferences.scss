@@ -1,0 +1,81 @@
+:host {
+  display: block;
+}
+
+.preferences {
+  max-width: 720px;
+  margin-bottom: var(--space-5);
+}
+
+.section-title {
+  margin-bottom: var(--space-3);
+  font-size: 1.125rem;
+}
+
+.intro {
+  margin: 0 0 var(--space-4);
+}
+
+.load-error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.kinds {
+  margin: 0 0 var(--space-2);
+  padding: 0;
+  border: 0;
+}
+
+.check-option {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+  font-weight: 400;
+  cursor: pointer;
+
+  input {
+    margin-top: 0.3rem;
+  }
+}
+
+.what {
+  display: flex;
+  flex-direction: column;
+}
+
+.name {
+  font-weight: 600;
+}
+
+.hint {
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+}
+
+// Set apart from the kinds above: it's about when, not what.
+.quiet {
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-border);
+}
+
+.times {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 12rem));
+  gap: var(--space-4);
+  margin: 0 0 var(--space-3) calc(1rem + var(--space-2));
+
+  @media (max-width: 600px) {
+    grid-template-columns: minmax(0, 1fr);
+    margin-left: 0;
+  }
+}
+
+.form-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: var(--space-3);
+}

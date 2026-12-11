@@ -547,6 +547,62 @@ namespace SmartDesk.Infrastructure.Persistence.Migrations
                     b.ToTable("LobbyScreens");
                 });
 
+            modelBuilder.Entity("SmartDesk.Domain.Entities.MorningSummaryDay", b =>
+                {
+                    b.Property<DateOnly>("Date")
+                        .HasColumnType("date");
+
+                    b.Property<int>("Recipients")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("SentAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Date");
+
+                    b.ToTable("MorningSummaryDays");
+                });
+
+            modelBuilder.Entity("SmartDesk.Domain.Entities.NotificationPreferences", b =>
+                {
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("Announcements")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("Bookings")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("Meetings")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("MorningSummary")
+                        .HasColumnType("boolean");
+
+                    b.Property<TimeOnly?>("QuietFrom")
+                        .HasColumnType("time without time zone");
+
+                    b.Property<TimeOnly?>("QuietUntil")
+                        .HasColumnType("time without time zone");
+
+                    b.Property<bool>("Reminders")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("Visitors")
+                        .HasColumnType("boolean");
+
+                    b.HasKey("UserId");
+
+                    b.ToTable("NotificationPreferences", t =>
+                        {
+                            t.HasCheckConstraint("CK_NotificationPreferences_QuietHours", "(\"QuietFrom\" IS NULL AND \"QuietUntil\" IS NULL) OR (\"QuietFrom\" IS NOT NULL AND \"QuietUntil\" IS NOT NULL AND \"QuietFrom\" <> \"QuietUntil\")");
+                        });
+                });
+
             modelBuilder.Entity("SmartDesk.Domain.Entities.OfficeHours", b =>
                 {
                     b.Property<int>("Id")

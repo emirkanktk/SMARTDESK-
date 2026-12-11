@@ -829,18 +829,58 @@ Push). Off until the API has its VAPID keys.
 | POST | `/api/push/test` | any authenticated user | `SendTestPushCommand` | → 202 `{ devices }`: a notification to each of the caller's devices; with none, nothing is sent. 503 while off; 429 after 5 a minute (`RateLimiting:PushTestPermitsPerMinute`) |
 
 - What's sent: the reminder, the warning before a release, the release and the question before a
-  booking ends, to whom they reach live (see Real-time), and every new inbox message. In the
-  recipient's saved language, with the times in the office's zone, worded as the inbox words
-  them. Switched-off accounts get none.
+  booking ends, to whom they reach live (see Real-time), and every new inbox message, and each
+  working morning's summary (ADR-0072). In the recipient's saved language, with the times in the
+  office's zone, worded as the inbox words them. Switched-off accounts get none, and nobody gets
+  a kind they turned off or one that falls in their quiet hours (see Notification choices).
 - The payload is what Angular's service worker shows: `{ notification: { title, body, icon, tag,
   data: { onActionClick: { default: { operation: "navigateLastFocusedOrOpen", url } } } } }`.
-  Tapping it opens `/reservations/mine`, `/inbox`, `/admin/approvals`, `/visitors` or
-  `/profile`. Beside it, `badge`: the recipient's unread messages as it's sent, its own among
+  Tapping it opens `/reservations/mine`, `/inbox`, `/admin/approvals`, `/visitors`,
+  `/dashboard` or `/profile`. Beside it, `badge`: the recipient's unread messages as it's sent, its own among
   them, which SmartDesk's worker puts on the installed app's icon (ADR-0058).
 - Each is encrypted for its device (RFC 8291, `Content-Encoding: aes128gcm`) and carries a VAPID
   token (RFC 8292, `Authorization: vapid t=…, k=…`, valid 12 hours), a `TTL` - 15 minutes for the
-  booking notices, an hour for a release, a day for a message - and an `Urgency`. A device its
+  booking notices, an hour for a release, three hours for the morning summary, a day for a
+  message - and an `Urgency`. A device its
   push service answers 404 or 410 for is forgotten.
+
+### Notification choices (ADR-0072)
+
+Which kinds come to the caller's devices, and the hours none does. Kept per account, so the
+same on every device; someone who never chose gets every kind, at any hour.
+
+| Method | Path | Auth | Command/Query | Notes |
+|---|---|---|---|---|
+| GET | `/api/notification-preferences` | any authenticated user | `GetNotificationPreferencesQuery` | the caller's choices, below |
+| PUT | `/api/notification-preferences` | any authenticated user | `SaveNotificationPreferencesCommand` | body `{ morningSummary, reminders, meetings, bookings, visitors, announcements, quietFrom, quietUntil }` → 200 with the choices. 400 for quiet hours with one end, off the quarter hour, or starting when they end |
+
+```jsonc
+{
+  "morningSummary": true,   // each working day's summary
+  "reminders": true,        // before a booking starts, its release warning, the release, before it ends
+  "meetings": false,        // invitations, a meeting's or series' changes, the answers (inbox kinds Meeting*, Series*)
+  "bookings": true,         // the rest of the inbox: approvals, cancellations, moves, the waiting list...
+  "visitors": true,         // a visitor of the caller's has arrived
+  "announcements": true,
+  "quietFrom": "22:00:00",  // both or neither, on the office's clock; may run past midnight
+  "quietUntil": "07:00:00", // the end isn't quiet: 07:00 sends
+  "summaryAt": "08:30:00",  // when the summary comes (MorningSummary:At), to say so
+  "timeZone": "Europe/Istanbul"
+}
+```
+
+- Notices about the account - a sign-in on a new device (ADR-0062), the test - aren't in any
+  kind: they always come, quiet hours or not.
+- A notice turned off or in quiet hours isn't sent later: it's dropped for push only, and the
+  inbox has its message as ever.
+- **The morning summary.** Each day the office is open (`OfficeHours.Workdays`, not a closed day,
+  ADR-0071), from `MorningSummary:At` on its clock (`08:30`, between `05:00` and `12:00`) and up
+  to three hours after it, one notification to each person with a device who has a confirmed
+  booking that day that hasn't ended, theirs or one they said they'd come to, or a visitor expected:
+  `Today at the office` - "09:00–17:00 Desk 5-02 · 10:00–11:00 Meeting Room B · Your team in the
+  office: 4 · Visitors you're expecting: 1", three bookings at most and "+N more", and on a day
+  the office closes early, when. Team as Who's in counts it (ADR-0063). Tag `morning-summary`.
+  Sent once a day, whichever server gets there first (`MorningSummaryDays`).
 
 ## Lobby screens (ADR-0064)
 

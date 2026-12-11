@@ -102,6 +102,13 @@ public static class DependencyInjection
             .ValidateOnStart();
         services.AddSingleton<ICheckInTimes, CheckInTimes>();
 
+        services.AddOptions<MorningSummaryOptions>()
+            .Bind(configuration.GetSection(MorningSummaryOptions.SectionName))
+            .Validate(o => o.HasValidAt,
+                $"MorningSummary:At must be a time from {NotificationRules.EarliestSummaryAt:HH\\:mm} to {NotificationRules.LatestSummaryAt:HH\\:mm}, such as 08:30.")
+            .ValidateOnStart();
+        services.AddSingleton<IMorningSummaryTime, MorningSummaryTime>();
+
         // The usage report as an Excel workbook (ADR-0045).
         services.AddSingleton<IUsageReportWorkbook, UsageReportWorkbook>();
 

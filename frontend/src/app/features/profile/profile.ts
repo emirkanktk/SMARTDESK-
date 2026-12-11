@@ -10,6 +10,7 @@ import { NotificationService } from '../../core/services/notification.service';
 import { applyServerErrors } from '../../shared/utils/server-errors';
 import { CalendarLink } from './calendar-link/calendar-link';
 import { Passkeys } from './passkeys/passkeys';
+import { NotificationPreferencesCard } from './notification-preferences/notification-preferences';
 import { PushSettings } from './push-settings/push-settings';
 import { Sessions } from './sessions/sessions';
 
@@ -22,7 +23,15 @@ const MAX_NAME_LENGTH = 100;
  * link (ADR-0048), and notifications on this device (ADR-0056).
  */
 @Component({
-  imports: [CalendarLink, Passkeys, PushSettings, ReactiveFormsModule, RouterLink, Sessions],
+  imports: [
+    CalendarLink,
+    NotificationPreferencesCard,
+    Passkeys,
+    PushSettings,
+    ReactiveFormsModule,
+    RouterLink,
+    Sessions,
+  ],
   selector: 'app-profile',
   styleUrl: './profile.scss',
   templateUrl: './profile.html',
