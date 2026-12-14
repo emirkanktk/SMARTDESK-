@@ -26,6 +26,19 @@ public sealed record SignInSessionDto(
 // What "sign out everywhere else" did: how many sessions it ended.
 public sealed record EndedSessionsDto(int Ended);
 
+// One of the user's sessions as it's kept, for the copy of their data (ADR-0073): open, or ended
+// or expired within the last month. EndedAt: when it was signed out, or ended from another device.
+public sealed record KeptSessionDto(
+    DateTime StartedAt,
+    DateTime LastActiveAt,
+    DateTime? EndedAt,
+    DateTime ExpiresAt,
+    SignInMethod? Method,
+    string? UserAgent);
+
+// A browser an account has signed in on (ADR-0062), as it's kept: when it was first and last seen.
+public sealed record KnownBrowserDto(DateTime FirstSeenAt, DateTime LastSeenAt);
+
 // Whether an account knew the browser it just signed in on (ADR-0062).
 public enum DeviceFamiliarity
 {

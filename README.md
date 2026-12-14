@@ -31,6 +31,10 @@ Docs: [Architecture](docs/ARCHITECTURE.md) Â· [Data model](docs/DATA_MODEL.md) Â
   emailed to its owner, and sent to their phones and browsers with notifications on: which
   device, when, how, and a link to sign it out. The browser is known by a cookie of its own,
   not by where it is ([ADR-0062](docs/DECISIONS.md)).
+- **Your data** - **Download my data** on the profile saves everything SmartDesk keeps about you
+  as one file: the account, sign-ins, bookings and invitations, messages, choices, visitors and
+  the history of what you did - but no password, key or secret link. KVKK's right of access,
+  without asking anyone ([ADR-0073](docs/DECISIONS.md)).
 - **Resources** - meeting rooms, desks, company cars, projectors, cameras - with type,
   capacity, location, features, a status (`Active` / `Inactive` / `Maintenance`) and a photo,
   or their type's picture until someone uploads one ([ADR-0027](docs/DECISIONS.md)).
@@ -491,6 +495,7 @@ Full shapes, rules and error codes: [`docs/API_CONTRACTS.md`](docs/API_CONTRACTS
 | Auth | `POST /api/auth/login`, `GET /api/auth/me` |
 | Passkeys | `GET /api/auth/passkeys`, `POST /api/auth/passkeys/creation-options`, `POST /api/auth/passkeys`, `DELETE /api/auth/passkeys/{id}`; `POST /api/auth/passkeys/request-options` and `POST /api/auth/passkeys/sign-in` (no user) (ADR-0057) |
 | Signed-in devices | `GET /api/auth/sessions`, `DELETE /api/auth/sessions/{id}`, `POST /api/auth/sessions/end-others` (ADR-0061) |
+| Your data | `GET /api/auth/me/data`, a file (ADR-0073) |
 | Resources | `GET /api/resource-types`, `GET /api/resources`, `GET /api/resources/{id}`, `GET /api/resources/available`, `POST /api/resources` (Admin), `PUT /api/resources/{id}` (Admin), `PATCH /api/resources/{id}/status` (Admin) |
 | Favourites | `GET /api/favorites`, `PUT /api/favorites/{resourceId}`, `DELETE /api/favorites/{resourceId}` (ADR-0051) |
 | Resource blocks | `GET /api/resource-blocks?from=&to=`, `GET /api/resource-blocks/plan?resourceId=&startDateTime=&endDateTime=` (Admin, ADR-0070), `POST /api/resource-blocks` (Admin), `DELETE /api/resource-blocks/{id}` (Admin) |

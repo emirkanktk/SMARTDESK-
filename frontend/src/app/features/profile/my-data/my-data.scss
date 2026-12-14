@@ -1,0 +1,22 @@
+:host {
+  display: block;
+}
+
+.my-data {
+  max-width: 720px;
+  margin-bottom: var(--space-5);
+}
+
+.section-title {
+  margin-bottom: var(--space-3);
+  font-size: 1.125rem;
+}
+
+.intro {
+  margin: 0 0 var(--space-3);
+}
+
+.hint {
+  margin: var(--space-2) 0 0;
+  font-size: 0.875rem;
+}

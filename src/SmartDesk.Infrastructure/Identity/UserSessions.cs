@@ -185,6 +185,35 @@ public sealed class UserSessions(
     public static string Hash(string refreshToken) =>
         Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(refreshToken)));
 
+    public async Task<IReadOnlyList<KeptSessionDto>> ListKeptAsync(Guid userId, CancellationToken cancellationToken)
+    {
+        var kept = await db.UserSessions
+            .AsNoTracking()
+            .Where(s => s.UserId == userId)
+            .Select(s => new
+            {
+                s.CreatedAt,
+                LastActiveAt = s.RotatedAt ?? s.CreatedAt,
+                s.RevokedAt,
+                s.ExpiresAt,
+                s.AbsoluteExpiresAt,
+                s.SignInMethod,
+                s.UserAgent,
+            })
+            .ToListAsync(cancellationToken);
+
+        return kept
+            .OrderByDescending(s => s.CreatedAt)
+            .Select(s => new KeptSessionDto(
+                s.CreatedAt,
+                s.LastActiveAt,
+                s.RevokedAt,
+                s.ExpiresAt < s.AbsoluteExpiresAt ? s.ExpiresAt : s.AbsoluteExpiresAt,
+                s.SignInMethod,
+                s.UserAgent))
+            .ToList();
+    }
+
     // The session a refresh token belongs to, as the database has it now: the token may be its
     // current one, or the one it replaced.
     private Task<UserSession?> FindAsync(string refreshToken, CancellationToken cancellationToken)

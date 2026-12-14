@@ -2751,3 +2751,52 @@ new tables.
 - The summary is the day as it stood when it went: a booking made after it isn't in it.
 - The choices are the account's, the same on every device; the summary's time is the server's,
   the same for everyone.
+
+## ADR-0073: "Download my data" - everything kept about someone, in one file, at a press
+
+**Decision:**
+- **One file, from the profile.** A **Your data** card on the profile, last, with **Download my
+  data**: `GET /api/auth/me/data` returns everything SmartDesk keeps about the caller as one JSON
+  file to save, `smartdesk-my-data-2026-12-14.json`, with `Cache-Control: private, no-store`. Five a minute per person (`RateLimiting:DataExportPermitsPerMinute`); the card says
+  so itself after a sixth, since a file's error comes without the API's words.
+- **Everything about them.** The account (name, email, role, status, manager, when it was made,
+  the language of their emails); every sign-in session still kept - open, or ended within the
+  last month - with how it began and what the browser said of itself; the browsers known to the
+  account (ADR-0062); passkeys by name; the devices with notifications on, by push service; the
+  notification choices (ADR-0072); whether there's a calendar link and when it was last
+  fetched; favourites; their bookings, with whom they invited and the answers; the bookings
+  they were invited to, with the organizer and their own answer; series; the waiting list; the
+  inbox; the problems they reported; the visitors they expect (ADR-0069); and the history
+  (ADR-0052) of what they did and of what was done to their account - its name, email, status,
+  manager, password and roles - each marked by whether they did it.
+- **No secret.** No password hash, no token or its hash, no push address or keys, no passkey key
+  or id, no photo's bytes: only whether there is one. A password set or changed is in the
+  history as `***`, as the history has it.
+- **For a person and a program.** Indented JSON with Turkish letters as they are; keys and kinds
+  in English, as the API has them; each time on the office's clock with its offset
+  (`2026-12-15T09:00:00+03:00`), which says both the local time and the instant. Lists newest
+  first; other people appear by name only where the app already shows them to the caller - the
+  people they invited, who invited them, who a message is from, their manager.
+- `IUserSessions.ListKeptAsync` and `IKnownDevices.ListAsync` give the Identity side of it, so
+  the query stays in Application with the rest.
+
+**Why:**
+- KVKK (Law 6698) article 11 gives everyone the right to learn whether data about them is
+  processed and to ask for it, and article 13 has the controller answer within 30 days, free of
+  charge. A file at a press answers at once, any time, without anyone having to gather it - and
+  it's the question a person asks before trusting an app with where they sit all day.
+- JSON rather than a spreadsheet or a page: it holds lists inside lists (a booking's invitees,
+  a history entry's changes) as they are, any text editor opens it, and another program reads it.
+- Times with their offset rather than UTC: someone reading it sees their own hours, and nothing
+  is lost for a program.
+- Rate-limited because it reads every table the person is in: nobody needs it twice a minute.
+
+**Trade-offs:**
+- The request logs (Seq, ADR-0053) carry the user's id and aren't in it; they go by their own
+  retention.
+- Emails sent to them aren't kept, so they aren't in it either; nor what the office's admins
+  wrote about the office itself - resources, rules, announcements - which is in the history
+  only as something they did, when they did it.
+- It's a copy for the person, not a backup: nothing reads it back in.
+- Correcting and erasing, the rest of article 11, aren't here: the name is changed on the
+  profile, the rest by an admin.

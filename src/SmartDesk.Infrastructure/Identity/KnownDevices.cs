@@ -76,6 +76,14 @@ public sealed class KnownDevices(SmartDeskDbContext db, TimeProvider timeProvide
         return new DeviceCheck(first ? DeviceFamiliarity.First : DeviceFamiliarity.New, token);
     }
 
+    public async Task<IReadOnlyList<KnownBrowserDto>> ListAsync(Guid userId, CancellationToken cancellationToken) =>
+        await db.KnownDevices
+            .AsNoTracking()
+            .Where(d => d.UserId == userId)
+            .OrderByDescending(d => d.LastSeenAt)
+            .Select(d => new KnownBrowserDto(d.FirstSeenAt, d.LastSeenAt))
+            .ToListAsync(cancellationToken);
+
     private static string Hash(string token) =>
         Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(token)));
 

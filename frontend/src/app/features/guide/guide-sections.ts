@@ -192,6 +192,7 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
       $localize`:@@guide.you.profile:Change your name or password from the menu under your name.`,
       $localize`:@@guide.you.notifications:Allow desktop notifications to see reminders and messages when SmartDesk isn't in front of you.`,
       $localize`:@@guide.you.notificationChoices:Choose on your profile which notifications you get - a morning summary of your day, reminders, meetings and more - and the quiet hours none comes in.`,
+      $localize`:@@guide.you.myData:Download everything SmartDesk keeps about you - your account, sign-ins, bookings, messages and choices - as one file from your profile.`,
     ],
     link: { path: '/profile', label: $localize`:@@guide.you.link:My profile` },
   },

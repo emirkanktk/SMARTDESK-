@@ -1278,4 +1278,10 @@
   <data name="Push_MorningSummary_ClosesEarly" xml:space="preserve">
     <value>The office closes at {0}: {1}</value>
   </data>
+  <data name="Error_TooManyPushTests" xml:space="preserve">
+    <value>You've sent several test notifications this minute. Try again in a minute.</value>
+  </data>
+  <data name="Error_TooManyDataExports" xml:space="preserve">
+    <value>You've downloaded your data several times this minute. Try again in a minute.</value>
+  </data>
 </root>

@@ -10,6 +10,7 @@ import { NotificationService } from '../../core/services/notification.service';
 import { applyServerErrors } from '../../shared/utils/server-errors';
 import { CalendarLink } from './calendar-link/calendar-link';
 import { Passkeys } from './passkeys/passkeys';
+import { MyData } from './my-data/my-data';
 import { NotificationPreferencesCard } from './notification-preferences/notification-preferences';
 import { PushSettings } from './push-settings/push-settings';
 import { Sessions } from './sessions/sessions';
@@ -25,6 +26,7 @@ const MAX_NAME_LENGTH = 100;
 @Component({
   imports: [
     CalendarLink,
+    MyData,
     NotificationPreferencesCard,
     Passkeys,
     PushSettings,

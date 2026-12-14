@@ -1278,4 +1278,10 @@
   <data name="Push_MorningSummary_ClosesEarly" xml:space="preserve">
     <value>Ofis {0} itibarıyla kapanıyor: {1}</value>
   </data>
+  <data name="Error_TooManyPushTests" xml:space="preserve">
+    <value>Bu dakika içinde birkaç deneme bildirimi gönderdiniz. Bir dakika sonra yeniden deneyin.</value>
+  </data>
+  <data name="Error_TooManyDataExports" xml:space="preserve">
+    <value>Bu dakika içinde verilerinizi birkaç kez indirdiniz. Bir dakika sonra yeniden deneyin.</value>
+  </data>
 </root>

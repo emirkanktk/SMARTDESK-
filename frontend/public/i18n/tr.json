@@ -1694,6 +1694,14 @@
     "notificationPrefs.quietHint": "Ofisin saatine göre ({$zone}). Bu saatlerde hesabınızla ilgili bildirimler dışında hiçbir şey gelmez; gelmeyenler gelen kutunuzda kalır.",
     "notificationPrefs.quarter": "Çeyrek saate denk gelen bir saat kullanın; örneğin 22:00 ya da 22:15.",
     "notificationPrefs.timeRequired": "Bir saat seçin.",
-    "notificationPrefs.saved": "Bildirim tercihleriniz kaydedildi."
+    "notificationPrefs.saved": "Bildirim tercihleriniz kaydedildi.",
+    "guide.you.myData": "SmartDesk'in sizinle ilgili tuttuğu her şeyi - hesabınızı, girişlerinizi, rezervasyonlarınızı, mesajlarınızı ve tercihlerinizi - profilinizden tek bir dosya olarak indirin.",
+    "myData.title": "Verileriniz",
+    "myData.intro": "SmartDesk'in sizinle ilgili tuttuğu her şey tek bir dosyada: hesabınız, oturum açtığınız yerler, rezervasyonlarınız ve davetleriniz, mesajlarınız ve tercihleriniz, beklediğiniz ziyaretçiler ve yaptıklarınızın geçmişi. Parolalar, anahtarlar ve gizli bağlantılar içinde yer almaz.",
+    "myData.preparing": "Dosyanız hazırlanıyor…",
+    "myData.download": "Verilerimi indir",
+    "myData.hint": "Her metin düzenleyicinin açabildiği bir JSON dosyası; içindeki saatler ofisin saatine göredir.",
+    "myData.downloaded": "Verileriniz {$file} olarak indirildi.",
+    "myData.tooMany": "Bu dakika içinde verilerinizi birkaç kez indirdiniz. Bir dakika sonra yeniden deneyin."
   }
 }
