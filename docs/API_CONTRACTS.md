@@ -146,6 +146,51 @@ signing one or all the others out from here.
 | DELETE | `/api/auth/sessions/{id}` | any authenticated user | `EndSessionCommand` | → 204. The session's tokens stop working at once and the user's live connections are cut, so the app open on that device finds out (ADR-0021). 404 when the caller has no open session with that id. The caller's own works too, as a sign-out without clearing the cookie |
 | POST | `/api/auth/sessions/end-others` | any authenticated user | `EndOtherSessionsCommand` | no body → `{ ended }`: how many sessions it ended, every one but the caller's. The password stays as it is |
 
+## Your data (ADR-0073)
+
+A copy of everything SmartDesk keeps about the caller, as a file to save: the right of access in
+KVKK (Law 6698) article 11, without a request to anyone.
+
+| Method | Path | Auth | Command/Query | Notes |
+|---|---|---|---|---|
+| GET | `/api/auth/me/data` | any authenticated user | `GetMyDataQuery` | → 200, `application/json` as an attachment, `smartdesk-my-data-2026-12-14.json` (the office's date), `Cache-Control: private, no-store`. 429 after 5 a minute (`RateLimiting:DataExportPermitsPerMinute`) |
+
+```jsonc
+{
+  "generatedAt": "2026-12-14T12:00:00+03:00", // every time on the office's clock, with its offset
+  "timeZone": "Europe/Istanbul",
+  "account": { "id", "firstName", "lastName", "email", "role", "status", "manager", "createdAt", "language" },
+  "signIns": [{ "startedAt", "lastActiveAt", "endedAt", "expiresAt", "method", "browser" }], // kept a month after they end
+  "browsers": [{ "firstSeenAt", "lastSeenAt" }],             // known to the account (ADR-0062)
+  "passkeys": [{ "name", "createdAt", "synced" }],
+  "notificationDevices": [{ "pushService": "web.push.apple.com", "savedAt" }],
+  "notificationChoices": null,                                // or as saved (ADR-0072)
+  "calendarLink": { "createdAt", "lastFetchedAt" },           // or null
+  "favourites": [{ "resource", "addedAt" }],
+  "bookings": [{ "id", "resource", "start", "end", "status", "note", "reminderMinutes", "checkedInAt",
+                 "releasedAt", "requestedAt", "decidedAt", "declineReason", "seriesId",
+                 "invited": [{ "name", "response" }] }],
+  "invitations": [{ "bookingId", "resource", "start", "end", "status", "organizer", "response",
+                    "respondedAt", "declineReason" }],
+  "series": [{ "id", "frequency", "interval", "daysOfWeek", "until", "createdAt" }],
+  "waitingList": [{ "resource", "start", "end", "addedAt" }],
+  "inbox": [{ "kind", "from", "resource", "start", "end", "note", "reason", "receivedAt", "readAt" }],
+  "problemReports": [{ "resource", "category", "description", "blocking", "status", "hasPhoto",
+                       "reportedAt", "resolvedAt" }],
+  "visitors": [{ "name", "company", "expectedAt", "note", "welcomeOnLobby", "arrivedAt", "leftAt" }],
+  "history": [{ "at", "what", "action", "label", "byMe", "changes": [{ "property", "old", "new" }] }]
+}
+```
+
+- Lists newest first; kinds by their English names, as everywhere in the API. Indented, with
+  Turkish letters as they are, for a person to read as well as a program.
+- `history`: what the caller did, and what was done to their account - its name, email, status,
+  manager, password and roles - by whoever (`byMe`), as the history keeps it (ADR-0052): a
+  password as `***`.
+- Never in it: a password's hash, a token or its hash, a device's push address or keys, a
+  passkey's key or id, a photo's bytes - only whether there is one. Nor the request logs (Seq),
+  which carry the user's id and go by their own retention.
+
 ## Users (Admin)
 
 Every account, for Admins (ADR-0020). An account is returned as:

@@ -1,0 +1,23 @@
+<section id="my-data" class="card my-data" aria-labelledby="my-data-title">
+  <h2 id="my-data-title" class="section-title" i18n="@@myData.title">Your data</h2>
+  <p class="text-muted intro" i18n="@@myData.intro">
+    Everything SmartDesk keeps about you, in one file: your account, where you're signed in, your
+    bookings and invitations, your messages and choices, the visitors you expected and the history
+    of what you did. Passwords, keys and secret links aren't in it.
+  </p>
+
+  @if (error(); as message) {
+    <p class="alert-error" role="alert">{{ message }}</p>
+  }
+
+  <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="download()">
+    @if (busy()) {
+      <ng-container i18n="@@myData.preparing">Preparing your file…</ng-container>
+    } @else {
+      <ng-container i18n="@@myData.download">Download my data</ng-container>
+    }
+  </button>
+  <p class="text-muted hint" i18n="@@myData.hint">
+    A JSON file, which any text editor opens; its times are on the office's clock.
+  </p>
+</section>

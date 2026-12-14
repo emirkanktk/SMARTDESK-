@@ -693,6 +693,20 @@ plan by the lift.
   later, the inbox has it anyway; and the summary goes once a day, even with two servers, and
   not on a day the office is closed (ADR-0072).
 
+### 41. Everything kept about you, in one file
+
+- As Ayşe, **Profile** → **Your data** → **Download my data**: "Your data was downloaded as
+  smartdesk-my-data-....json." Open it in any text editor: her account and manager, where she's
+  signed in and with what, her passkeys, the devices with notifications on - by the push
+  service only - her bookings with whom she invited, the meetings she was invited to and her
+  answers, her inbox, the visitors she expected, and the history of what she did and of what
+  an admin did to her account. Every time is on the office's clock.
+- Search it for the password: the history says it was set, as `***`; there's no hash, token or
+  key anywhere.
+- Point out: KVKK article 11 gives everyone the right to learn what's kept about them, to be
+  answered within 30 days; here it takes a press, any time, without asking anyone. Five a minute
+  at most, since it reads every table she's in (ADR-0073).
+
 ## Talking points
 
 - **Structure:** standalone components and signals, one folder per screen, typed API clients in

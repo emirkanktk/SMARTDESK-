@@ -36,6 +36,10 @@ public interface IUserSessions
     // Ends every session of the user but keepSessionId's: "sign out everywhere else". Returns how
     // many it ended.
     Task<int> EndOthersAsync(Guid userId, Guid keepSessionId, CancellationToken cancellationToken);
+
+    // Every session of the user still kept - open, or ended or expired within the last month -
+    // the newest first, for the copy of their data (ADR-0073).
+    Task<IReadOnlyList<KeptSessionDto>> ListKeptAsync(Guid userId, CancellationToken cancellationToken);
 }
 
 // RefreshToken is shown to the client once and stored only as a hash; null when the client

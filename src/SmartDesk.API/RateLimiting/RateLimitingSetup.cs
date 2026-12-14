@@ -50,6 +50,10 @@ public static class RateLimitingSetup
     // a visitor opens it a few times, and the visitors on an office's guest network share one.
     public const string VisitInvitationPolicy = "visit-invitation";
 
+    // A copy of someone's data (ADR-0073) reads every table they're in: someone saves it now and
+    // then, a script asking for it over and over loads the database for nothing.
+    public const string DataExportPolicy = "data-export";
+
     // Identity's lockout (5 failures -> 5 minutes) protects one account at a time; this caps
     // how many sign-in attempts one client can make across all accounts, which is what a
     // password-spraying or credential-stuffing run looks like.
@@ -68,6 +72,7 @@ public static class RateLimitingSetup
         var pushTestPermitsPerMinute = configuration.GetValue("RateLimiting:PushTestPermitsPerMinute", 5);
         var lobbyScreenPermitsPerMinute = configuration.GetValue("RateLimiting:LobbyScreenPermitsPerMinute", 120);
         var visitInvitationPermitsPerMinute = configuration.GetValue("RateLimiting:VisitInvitationPermitsPerMinute", 120);
+        var dataExportPermitsPerMinute = configuration.GetValue("RateLimiting:DataExportPermitsPerMinute", 5);
 
         services.AddRateLimiter(options =>
         {
@@ -147,6 +152,15 @@ public static class RateLimitingSetup
                     QueueLimit = 0,
                 }));
 
+            options.AddPolicy(DataExportPolicy, httpContext => RateLimitPartition.GetFixedWindowLimiter(
+                httpContext.User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "anonymous",
+                _ => new FixedWindowRateLimiterOptions
+                {
+                    PermitLimit = dataExportPermitsPerMinute,
+                    Window = TimeSpan.FromMinutes(1),
+                    QueueLimit = 0,
+                }));
+
             options.AddPolicy(LobbyScreenPolicy, httpContext => RateLimitPartition.GetFixedWindowLimiter(
                 httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
                 _ => new FixedWindowRateLimiterOptions
@@ -193,6 +207,8 @@ public static class RateLimitingSetup
                                 DoorPagePolicy => Messages.Error_TooManyDoorPageRequests,
                                 IssueReportPolicy => Messages.Error_TooManyIssueReports,
                                 CalendarFeedPolicy => Messages.Error_TooManyCalendarFeedRequests,
+                                PushTestPolicy => Messages.Error_TooManyPushTests,
+                                DataExportPolicy => Messages.Error_TooManyDataExports,
                                 _ => Messages.Error_TooManySignIns,
                             },
                         },

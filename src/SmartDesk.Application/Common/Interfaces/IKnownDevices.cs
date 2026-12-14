@@ -15,4 +15,8 @@ public interface IKnownDevices
     // and says whether their account knew it. The answer's token is the one the browser keeps from
     // now on: the one it presented, or a new one when it had none fit to use.
     Task<DeviceCheck> SignedInAsync(Guid userId, string? token, CancellationToken cancellationToken);
+
+    // The browsers the account is known on, the one seen last first, for the copy of their data
+    // (ADR-0073).
+    Task<IReadOnlyList<KnownBrowserDto>> ListAsync(Guid userId, CancellationToken cancellationToken);
 }
