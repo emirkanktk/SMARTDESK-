@@ -1708,6 +1708,27 @@
     "users.erased": "{$name} adlı kişinin kişisel verileri silindi.",
     "history.field.erasedAt": "Kişisel veriler silindi",
     "users.erasedOn": "Kişisel veriler silindi: {$INTERPOLATION}",
-    "guide.admin.erase": "Biri ayrıldığında hesabını devre dışı bırakın, ardından Kişisel verileri sil'e basın: adı, e-postası ve cihazları kalıcı olarak silinir, ileri tarihli rezervasyonları iptal edilir, olanlar \"Eski kullanıcı\" adıyla kalır."
+    "guide.admin.erase": "Biri ayrıldığında hesabını devre dışı bırakın, ardından Kişisel verileri sil'e basın: adı, e-postası ve cihazları kalıcı olarak silinir, ileri tarihli rezervasyonları iptal edilir, olanlar \"Eski kullanıcı\" adıyla kalır.",
+    "usualDesk.title": "Her zamanki masanız",
+    "usualDesk.booking": "Rezerve ediliyor…",
+    "usualDesk.why": "Son zamanlarda {$count} kez rezerve ettiniz.",
+    "usualDesk.requested": "İstendi: {$desk}, {$when}. Sistem yöneticisi karar verince gelen kutunuzda göreceksiniz.",
+    "usualDesk.booked": "Rezerve edildi: {$desk}, {$when}.",
+    "usualDesk.today": "Bugün",
+    "usualDesk.tomorrow": "Yarın",
+    "usualDesk.bookInstead": "{$desk} rezerve et",
+    "usualDesk.ask": "Onaya gönder",
+    "usualDesk.book": "Rezerve et",
+    "usualDesk.askLabel": "{$desk} ({$location}) için onay iste: {$day} {$time}",
+    "usualDesk.bookLabel": "{$desk} ({$location}) rezerve et: {$day} {$time}",
+    "usualDesk.bookedOther": "{$desk} sizde",
+    "usualDesk.bookedThis": "Rezerve edildi",
+    "usualDesk.takenInstead": "Dolu. Yerine boş olan:",
+    "usualDesk.takenNone": "Dolu ve boş başka masa yok",
+    "usualDesk.blockedInstead": "O saatte kapalı. Yerine boş olan:",
+    "usualDesk.blockedNone": "O saatte kapalı ve boş başka masa yok",
+    "usualDesk.outOfUseInstead": "Kullanım dışı. Yerine boş olan:",
+    "usualDesk.outOfUseNone": "Kullanım dışı ve boş başka masa yok",
+    "guide.book.usualDesk": "Çoğu gün aynı masayı mı rezerve ediyorsunuz? Bir masayı iki kez rezerve ettikten sonra paneldeki Her zamanki masanız kartı önümüzdeki günleri her zamanki saatinizle gösterir: birine dokunarak rezerve edin. Masa doluysa o saatte boş olan en uygun masa önerilir."
   }
 }

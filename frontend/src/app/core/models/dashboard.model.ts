@@ -25,3 +25,45 @@ export interface Dashboard {
   /** The caller's next Confirmed reservations that haven't started, at most 5. */
   myUpcoming: Reservation[];
 }
+
+// Shape of `GET /api/dashboard/usual-desk` (ADR-0075); 204, so null, when there's none.
+
+/** Whether the usual desk is there to book on a day. */
+export type UsualDeskDayState = 'Free' | 'Booked' | 'Taken' | 'Blocked' | 'OutOfUse';
+
+export interface DeskOption {
+  resourceId: string;
+  resourceName: string;
+  location: string;
+}
+
+/** A day the office is open, and the usual time on it. */
+export interface UsualDeskDay {
+  /** "2026-12-17", on the office's calendar. */
+  date: string;
+  /** Today's starts at the next quarter hour, once the usual start has gone by. */
+  startDateTime: string;
+  endDateTime: string;
+  state: UsualDeskDayState;
+  /** The desk the user has then already, this one or another: when Booked. */
+  booked: DeskOption | null;
+  /** The best free desk then, when the usual one isn't free; null when none is. */
+  instead: DeskOption | null;
+}
+
+/** The desk the user books most, and the next days they could have it at their usual time. */
+export interface UsualDesk {
+  resourceId: string;
+  resourceName: string;
+  location: string;
+  /** In the last eight weeks, those still to come included. */
+  timesBooked: number;
+  /** "09:00:00", on the office's clock. */
+  usualStart: string;
+  usualEnd: string;
+  /** As the last booking at those times had it: a booking made from the card has it too. */
+  reminderMinutes: number | null;
+  /** A booking of a desk the user makes waits for an Admin's approval (ADR-0049). */
+  needsApproval: boolean;
+  days: UsualDeskDay[];
+}

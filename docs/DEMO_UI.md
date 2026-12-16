@@ -726,6 +726,23 @@ plan by the lift.
   nobody can tell who that was. It can't be undone, so it waits until the account is disabled,
   and a manager's team has to go somewhere else first (ADR-0074).
 
+### 43. Your usual desk, in one tap
+
+- Before the demo, as Ayşe, book Desk 3-01 twice - for two days next week, 09:00-18:00. (In the
+  data `--demo-data` makes, the generated employees book a desk of their own most days, so any
+  of them has the card already.)
+- Her dashboard now has **Your usual desk**: Desk 3-01, 3rd Floor, and the next five days the
+  office is open at 09:00-18:00 - today from the next quarter hour, a public holiday skipped.
+  The two days she booked say **Booked** with a tick.
+- Press **Book** on today: "Booked: Desk 3-01, Today ...". The day turns green; **Your next
+  reservations** has it too.
+- As Mehmet, book Desk 3-01 for an hour on one of her other days. Back as Ayşe, within a moment
+  that day says "Taken. Free instead:" with **Book Desk 3-02** - a desk she starred would come
+  first, then one on the same floor. One press books that one instead.
+- Point out: nothing to set up - the desk and the time come from what she books, and the
+  reminder from the last time. It keeps to every rule a booking keeps to: closed days, how far
+  ahead, office hours (ADR-0075).
+
 ## Talking points
 
 - **Structure:** standalone components and signals, one folder per screen, typed API clients in

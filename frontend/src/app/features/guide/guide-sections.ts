@@ -69,6 +69,8 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
       // ADR-0071.
       $localize`:@@guide.book.closed:Nothing can be booked on a day the office is closed, such as a public holiday, or after it closes on an eve. The calendar, Who's in and the weekly chart say which days.`,
       $localize`:@@guide.book.favorites:Book something often? Star it on Resources: your favourites are on the dashboard, saying whether each is free, and first in the booking form.`,
+      // ADR-0075.
+      $localize`:@@guide.book.usualDesk:Book the same desk most days? Once you've booked one twice, Your usual desk on the dashboard shows the next days at your usual time: book one with a tap. If it's taken, the best free desk then is offered instead.`,
     ],
     link: { path: '/reservations/new', label: $localize`:@@guide.book.link:Book a resource` },
   },
