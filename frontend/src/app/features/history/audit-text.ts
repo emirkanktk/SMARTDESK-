@@ -290,6 +290,9 @@ function propertyLabel(property: string): string {
       return $localize`:@@history.field.temporaryPassword:Temporary password`;
     case 'PasswordHash':
       return $localize`:@@history.field.password:Password`;
+    // When a former employee's personal data was erased (ADR-0074).
+    case 'ErasedAt':
+      return $localize`:@@history.field.erasedAt:Personal data erased`;
     // An announcement's (ADR-0065).
     case 'Title':
       return $localize`:@@history.field.title:Title`;

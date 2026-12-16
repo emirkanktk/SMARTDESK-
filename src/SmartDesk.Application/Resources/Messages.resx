@@ -1284,4 +1284,13 @@
   <data name="Error_TooManyDataExports" xml:space="preserve">
     <value>You've downloaded your data several times this minute. Try again in a minute.</value>
   </data>
+  <data name="Accounts_FormerUser" xml:space="preserve">
+    <value>Former user</value>
+  </data>
+  <data name="Accounts_Erased" xml:space="preserve">
+    <value>This account's personal data has been erased, so it can't be changed any more.</value>
+  </data>
+  <data name="Accounts_EraseDisableFirst" xml:space="preserve">
+    <value>Only a disabled account's personal data can be erased. Disable it first.</value>
+  </data>
 </root>

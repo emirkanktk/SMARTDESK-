@@ -95,6 +95,7 @@ internal static class AuditedTypes
                 nameof(ApplicationUser.ManagerId),
                 nameof(ApplicationUser.MustChangePassword),
                 nameof(ApplicationUser.PasswordHash),
+                nameof(ApplicationUser.ErasedAt),
             ],
             secrets: [nameof(ApplicationUser.PasswordHash)],
             label: (_, u) => $"{u.FirstName} {u.LastName}".Trim()),

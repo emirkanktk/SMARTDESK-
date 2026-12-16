@@ -35,6 +35,13 @@ public interface IUserAccounts
 
     Task DeleteAsync(Guid id, CancellationToken cancellationToken);
 
+    // Erases who a disabled account was (ADR-0074): its name, email, password and language go,
+    // and with them every way of signing in - sessions, browsers, passkeys. ErasedAt and leaving
+    // their team are left on the context for the caller's save, which puts them in the history;
+    // the rest is written at once, in the caller's transaction. False, changing nothing, when
+    // the account is no longer disabled or was erased already.
+    Task<bool> EraseAsync(Guid id, DateTime erasedAt, CancellationToken cancellationToken);
+
     // Identity's reasons for refusing this password, or none. Registration asks before looking
     // the email up, so a weak password gets the same answer whether or not the email is taken.
     Task<IReadOnlyList<string>> CheckPasswordRulesAsync(string password);

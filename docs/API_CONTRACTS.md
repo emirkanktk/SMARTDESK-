@@ -200,7 +200,7 @@ Every account, for Admins (ADR-0020). An account is returned as:
   "id": "…", "firstName": "Mehmet", "lastName": "Demir", "displayName": "Mehmet Demir",
   "email": "employee2@smartdesk.local", "role": "Employee", "status": "Active",
   "managerId": "…", "managerName": "Zeynep Kaya", "createdAt": "2026-09-28T07:20:00Z", "teamSize": 0,
-  "mustChangePassword": false, "language": "tr"
+  "mustChangePassword": false, "language": "tr", "erasedAt": null
 }
 ```
 
@@ -209,7 +209,9 @@ Every account, for Admins (ADR-0020). An account is returned as:
 the number of Employees whose manager this account is, requests to join included;
 `mustChangePassword` is true until the owner replaces a temporary password. `language` (`"en"`,
 `"tr"` or null) is what the account's emails are written in: the language it last signed in
-with (ADR-0023).
+with (ADR-0023). `erasedAt` is when an Admin erased the account's personal data (ADR-0074): it is
+then Disabled for good, `firstName`, `lastName` and `email` are empty, and `displayName` is
+"Former user" ("Eski kullanıcı" in Turkish) - as it is everywhere else the person appears.
 
 | Method | Path | Auth | Command/Query | Notes |
 |---|---|---|---|---|
@@ -221,9 +223,12 @@ with (ADR-0023).
 | PATCH | `/api/users/{id}/manager` | Admin | `AssignManagerCommand` | body: `{ "managerId": "…" }` or `{ "managerId": null }` → 200 with the account. Moves an Employee into that Manager's team, or out of any team. 409 if the account isn't an Employee; 400 (`managerId`) if the manager isn't an active Manager. |
 | POST | `/api/users/{id}/disable` | Admin | `SetAccountStatusCommand` | → 200 with the account, now Disabled: it can't sign in, and its tokens stop working. 409 for your own account, a sign-up waiting for approval (approve or reject it instead), or the last active Admin. Already disabled is a no-op. Reservations are kept. |
 | POST | `/api/users/{id}/enable` | Admin | `SetAccountStatusCommand` | → 200 with the account, Active again. |
+| POST | `/api/users/{id}/erase` | Admin | `ErasePersonalDataCommand` | → 200 with the account, now a former user (ADR-0074, KVKK art. 7). For good: the name, email, password and language go, and every way of signing in - sessions, browsers, passkeys; so do their notification devices, calendar link, notification choices, favourites, places in waiting lists, inbox, and visitors still expected. Their bookings that haven't ended are cancelled - the people invited get a message from the Admin, and the time goes to the waiting list - and they're taken off meetings still to come. Their bookings' notes and decline reasons, why they couldn't come to meetings, the notes in messages about their meetings and their visitors' notes are cleared. What happened stays, under "Former user": past bookings, check-ins, problems they reported, announcements. In the history (ADR-0052) every entry stays, but their name and email in their account's entries, the notes and reasons in their bookings' and invitations' entries become `"***"`, and their account's and passkeys' entries lose their labels; one more entry says when (`ErasedAt`). 409 unless the account is disabled (`"Only a disabled account's personal data can be erased. Disable it first."`) - so never your own - and for a Manager whose team still has members or resources (the same messages as for a role change). |
 | POST | `/api/users/{id}/password` | Admin | `SetTemporaryPasswordCommand` | body: `{ password }` → 200 with the account. A temporary password the owner must replace at their next sign-in; all their sessions end, a lockout is lifted, and they're emailed that it happened (without the password). 400 with `Password`: Identity's reasons (nothing changes then). 409 for your own account (change it under your account instead) or a sign-up waiting for approval. |
 
-All of them: unknown `id` → 404, non-Admin → 403.
+All of them: unknown `id` → 404, non-Admin → 403. Every change to an erased account - enabling it, a
+password, a role, a team, erasing it again - is a 409: `"This account's personal data has been erased, so it
+can't be changed any more."`; and `search` never finds one.
 
 ## Team (Manager)
 

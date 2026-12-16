@@ -167,12 +167,12 @@ public sealed class IdentityService(
 
         var users = await userManager.Users
             .Where(u => userIds.Contains(u.Id))
-            .Select(u => new { u.Id, u.FirstName, u.LastName, u.Email })
+            .Select(u => new { u.Id, u.FirstName, u.LastName, u.Email, u.ErasedAt })
             .ToListAsync(cancellationToken);
 
         return users.ToDictionary(
             u => u.Id,
-            u => $"{u.FirstName} {u.LastName}".Trim() is { Length: > 0 } name ? name : u.Email ?? string.Empty);
+            u => PersonNames.Display(u.FirstName, u.LastName, u.Email, u.ErasedAt is not null));
     }
 
     private async Task<UserProfile> ToProfileAsync(ApplicationUser user)

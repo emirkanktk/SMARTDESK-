@@ -233,13 +233,15 @@
                   <span class="you" i18n="@@accounts.you">(you)</span>
                 }
               </span>
-              <span class="text-muted meta">{{ account.email }}</span>
+              @if (account.email) {
+                <span class="text-muted meta">{{ account.email }}</span>
+              }
               <span class="text-muted meta" i18n="@@accounts.since"
                 >Since {{ account.createdAt | date: 'd MMM y' }}</span
               >
             </td>
             <td>
-              @if (isSelf(account) || account.status === 'PendingApproval') {
+              @if (isSelf(account) || account.status === 'PendingApproval' || account.erasedAt) {
                 {{ roleLabel(account.role) }}
               } @else {
                 <select
@@ -257,7 +259,9 @@
               }
             </td>
             <td>
-              @if (account.role === 'Employee') {
+              @if (account.erasedAt) {
+                <span class="text-muted">—</span>
+              } @else if (account.role === 'Employee') {
                 <select
                   class="input input-sm"
                   [attr.aria-label]="teamOfLabel(account)"
@@ -304,6 +308,11 @@
                   >Temporary password</span
                 >
               }
+              @if (account.erasedAt) {
+                <span class="text-muted meta" i18n="@@users.erasedOn"
+                  >Personal data erased {{ account.erasedAt | date: 'd MMM y' }}</span
+                >
+              }
             </td>
             <td class="actions">
               @if (account.status === 'PendingApproval') {
@@ -325,7 +334,7 @@
                 >
                   Reject
                 </button>
-              } @else if (!isSelf(account)) {
+              } @else if (!isSelf(account) && !account.erasedAt) {
                 <button
                   type="button"
                   class="btn btn-secondary btn-sm"
@@ -354,6 +363,15 @@
                     i18n="@@accounts.enable"
                   >
                     Enable
+                  </button>
+                  <button
+                    type="button"
+                    class="btn btn-secondary btn-sm danger"
+                    [disabled]="busyId() === account.id"
+                    (click)="erase(account)"
+                    i18n="@@users.erase"
+                  >
+                    Erase personal data
                   </button>
                 }
               }

@@ -21,6 +21,11 @@ export interface UserAccount {
   teamSize: number;
   /** A temporary password is still in place (ADR-0021). */
   mustChangePassword: boolean;
+  /**
+   * When an Admin erased this former employee's personal data (ADR-0074): the names and email are
+   * empty, `displayName` is "Former user", and nothing about the account can change any more.
+   */
+  erasedAt: string | null;
 }
 
 export interface AccountQuery {

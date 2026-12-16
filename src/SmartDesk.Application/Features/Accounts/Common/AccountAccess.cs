@@ -1,6 +1,7 @@
 using SmartDesk.Application.Common.Exceptions;
 using SmartDesk.Application.Common.Interfaces;
 using SmartDesk.Application.Common.Models;
+using SmartDesk.Application.Resources;
 using SmartDesk.Domain.Constants;
 
 namespace SmartDesk.Application.Features.Accounts.Common;
@@ -21,6 +22,17 @@ public static class AccountAccess
             throw new NotFoundException("Account", id);
         }
 
+        EnsureNotErased(account);
         return account;
+    }
+
+    // An erased account (ADR-0074) stays as it is: turned back on, given a password, a role or a
+    // team, it would be an account again with nobody behind it.
+    public static void EnsureNotErased(UserAccount account)
+    {
+        if (account.ErasedAt is not null)
+        {
+            throw new ConflictException(Messages.Accounts_Erased);
+        }
     }
 }

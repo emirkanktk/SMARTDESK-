@@ -35,6 +35,11 @@ Docs: [Architecture](docs/ARCHITECTURE.md) Â· [Data model](docs/DATA_MODEL.md) Â
   as one file: the account, sign-ins, bookings and invitations, messages, choices, visitors and
   the history of what you did - but no password, key or secret link. KVKK's right of access,
   without asking anyone ([ADR-0073](docs/DECISIONS.md)).
+- **Erasing a former employee** - once an account is disabled, an Admin can erase its personal
+  data for good: the name, email, password, devices and everything that was only theirs go,
+  bookings still to come are cancelled with the people invited told, and what happened stays
+  under "Former user" - the history too, with the name and notes masked. KVKK's right to
+  erasure ([ADR-0074](docs/DECISIONS.md)).
 - **Resources** - meeting rooms, desks, company cars, projectors, cameras - with type,
   capacity, location, features, a status (`Active` / `Inactive` / `Maintenance`) and a photo,
   or their type's picture until someone uploads one ([ADR-0027](docs/DECISIONS.md)).
@@ -318,8 +323,9 @@ approves, or as an **Employee** by giving their manager's email, and that manage
 them into the team. Both sides are emailed. A Manager can also add team members directly with
 a temporary password, which the member must change at their first sign-in. Admins can add
 accounts of any role the same way, change roles, move employees between teams, disable or
-re-enable accounts, and set temporary passwords. An account that is disabled, or whose role or
-password changes, is signed out everywhere on its next request. The endpoints
+re-enable accounts, set temporary passwords, and erase a disabled former employee's personal
+data (ADR-0074). An account that is disabled, or whose role or password changes, is signed out
+everywhere on its next request. The endpoints
 are in [API contracts](docs/API_CONTRACTS.md) under Users and Team.
 
 **Outside Development** there are no demo users. Give the first admin through configuration,
