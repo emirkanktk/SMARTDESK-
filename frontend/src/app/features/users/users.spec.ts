@@ -59,6 +59,16 @@ describe('Users', () => {
       setEnabled: vi.fn((id: string, enabled: boolean) =>
         of({ ...member, id, status: enabled ? 'Active' : 'Disabled' }),
       ),
+      erase: vi.fn(() =>
+        of({
+          ...disabled,
+          firstName: '',
+          lastName: '',
+          email: '',
+          displayName: 'Former user',
+          erasedAt: '2026-12-16T09:00:00Z',
+        }),
+      ),
       setTemporaryPassword: vi.fn((id: string) =>
         of({
           ...[member, admin, disabled, manager, waiting].find((a) => a.id === id)!,
@@ -257,6 +267,26 @@ describe('Users', () => {
     await click(button(rowOf(disabled), 'Enable'));
     expect(accounts['setEnabled']).toHaveBeenCalledWith('u-burak', true);
     expect(window.confirm).toHaveBeenCalledTimes(1);
+  });
+
+  it('erases a disabled account only after confirming, leaving a former user nothing can change', async () => {
+    expect(button(rowOf(member), 'Erase personal data')).toBeUndefined();
+
+    vi.mocked(window.confirm).mockReturnValueOnce(false);
+    await click(button(rowOf(disabled), 'Erase personal data'));
+    expect(accounts['erase']).not.toHaveBeenCalled();
+
+    await click(button(rowOf(disabled), 'Erase personal data'));
+
+    expect(window.confirm).toHaveBeenLastCalledWith(expect.stringContaining('Burak Can'));
+    expect(accounts['erase']).toHaveBeenCalledWith('u-burak');
+    expect(notifications.success).toHaveBeenCalledWith(
+      'The personal data of Burak Can was erased.',
+    );
+    const row = rows().find((r) => r.textContent!.includes('Former user'))!;
+    expect(row.textContent).toContain('Personal data erased 16 Dec 2026');
+    expect(row.querySelector('select')).toBeNull();
+    expect(row.querySelector('button')).toBeNull();
   });
 
   it('sets a temporary password that meets the rules, and marks the account', async () => {

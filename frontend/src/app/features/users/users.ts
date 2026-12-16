@@ -26,8 +26,9 @@ type StatusFilter = AccountStatus | '';
 /**
  * Every account, for Admins (ADR-0020): sign-ups waiting for approval first, then everyone by
  * name. From here an Admin approves or rejects sign-ups, adds accounts, changes roles, moves
- * employees between teams, switches accounts off and on, and sends password-reset links. The
- * API enforces every rule; the screen only hides what can't apply (e.g. your own row).
+ * employees between teams, switches accounts off and on, sends password-reset links, and erases
+ * a former employee's personal data (ADR-0074). The API enforces every rule; the screen only
+ * hides what can't apply (e.g. your own row, or anything on an erased one).
  */
 @Component({
   imports: [ReactiveFormsModule, DatePipe, AccountStatusBadge, TemporaryPasswordForm],
@@ -226,6 +227,22 @@ export class Users {
         enabled
           ? $localize`:@@accounts.enabled:${updated.displayName}:name: is enabled again.`
           : $localize`:@@accounts.disabled:${updated.displayName}:name: is disabled.`,
+      );
+    });
+  }
+
+  protected erase(account: UserAccount): void {
+    if (
+      !confirm(
+        $localize`:@@users.confirmErase:Erase the personal data of ${account.displayName}:name: for good? Their name, email, password and devices go, and their bookings still to come are cancelled. What happened stays, under "Former user". This can't be undone.`,
+      )
+    ) {
+      return;
+    }
+    this.run(account, this.accountService.erase(account.id), (updated) => {
+      this.replace(updated);
+      this.notifications.success(
+        $localize`:@@users.erased:The personal data of ${account.displayName}:name: was erased.`,
       );
     });
   }

@@ -61,6 +61,11 @@ export class AccountService {
     );
   }
 
+  /** Erases a disabled former employee's personal data for good (ADR-0074). */
+  erase(id: string): Observable<UserAccount> {
+    return this.http.post<UserAccount>(`${this.usersUrl}/${id}/erase`, null);
+  }
+
   /** A temporary password the owner must replace at their next sign-in; their sessions end. */
   setTemporaryPassword(id: string, password: string): Observable<UserAccount> {
     return this.http.post<UserAccount>(`${this.usersUrl}/${id}/password`, { password });

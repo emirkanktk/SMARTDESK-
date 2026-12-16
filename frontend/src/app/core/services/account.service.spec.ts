@@ -39,6 +39,7 @@ describe('AccountService', () => {
     service.setEnabled('a-1', false).subscribe();
     service.setEnabled('a-1', true).subscribe();
     service.setTemporaryPassword('a-1', 'Temp-Pass-2026').subscribe();
+    service.erase('a-1').subscribe();
 
     const expected: [string, string, unknown][] = [
       ['POST', `${api}/users/a-1/approve`, null],
@@ -49,6 +50,7 @@ describe('AccountService', () => {
       ['POST', `${api}/users/a-1/disable`, null],
       ['POST', `${api}/users/a-1/enable`, null],
       ['POST', `${api}/users/a-1/password`, { password: 'Temp-Pass-2026' }],
+      ['POST', `${api}/users/a-1/erase`, null],
     ];
     const requests = http.match(() => true);
     expect(requests.map((r) => [r.request.method, r.request.url, r.request.body])).toEqual(

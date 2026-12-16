@@ -18,6 +18,7 @@ public sealed class ChangeAccountRoleCommandHandler(IUserAccounts accounts, ICur
         var callerId = currentUser.UserId ?? throw new UnauthorizedException();
         var account = await accounts.FindAsync(request.Id, cancellationToken)
             ?? throw new NotFoundException("Account", request.Id);
+        AccountAccess.EnsureNotErased(account);
 
         if (account.Id == callerId)
         {

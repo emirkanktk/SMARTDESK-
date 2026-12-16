@@ -1,6 +1,16 @@
+using SmartDesk.Application.Resources;
 using SmartDesk.Domain.Enums;
 
 namespace SmartDesk.Application.Common.Models;
+
+// How a person is named on every screen: "First Last", their email when they gave no name, and
+// "Former user", in the reader's language, once their personal data is erased (ADR-0074).
+public static class PersonNames
+{
+    public static string Display(string? firstName, string? lastName, string? email, bool erased) =>
+        erased ? Messages.Accounts_FormerUser
+        : $"{firstName} {lastName}".Trim() is { Length: > 0 } name ? name : email ?? string.Empty;
+}
 
 // One account as the user-management screens see it (ADR-0020).
 public sealed record UserAccount(
@@ -16,10 +26,14 @@ public sealed record UserAccount(
     int TeamSize,
     bool MustChangePassword = false)
 {
-    public string DisplayName => $"{FirstName} {LastName}".Trim() is { Length: > 0 } name ? name : Email;
+    public string DisplayName => PersonNames.Display(FirstName, LastName, Email, ErasedAt is not null);
 
     // The language emails to them are written in (ADR-0023); null until they first sign in.
     public string? Language { get; init; }
+
+    // When their personal data was erased (ADR-0074): the names and email are empty then, and
+    // nothing about the account can change any more.
+    public DateTime? ErasedAt { get; init; }
 }
 
 public sealed record UserFilter(

@@ -48,8 +48,9 @@ public sealed class UserAccounts(
         if (!string.IsNullOrWhiteSpace(filter.Search))
         {
             var term = filter.Search.Trim().ToUpperInvariant();
-            users = users.Where(u =>
-                u.NormalizedEmail!.Contains(term) || (u.FirstName + " " + u.LastName).ToUpper().Contains(term));
+            // Not by an erased account's placeholder address (ADR-0074).
+            users = users.Where(u => u.ErasedAt == null
+                && (u.NormalizedEmail!.Contains(term) || (u.FirstName + " " + u.LastName).ToUpper().Contains(term)));
         }
 
         var accounts = await ProjectAsync(users, cancellationToken);
@@ -154,6 +155,65 @@ public sealed class UserAccounts(
         Forget(id);
     }
 
+    public async Task<bool> EraseAsync(Guid id, DateTime erasedAt, CancellationToken cancellationToken)
+    {
+        // An address that can't receive mail (RFC 2606), unique like the one it replaces, so
+        // Identity's indexes hold and nothing is ever sent to a former employee's old inbox.
+        var address = $"{id:N}@erased.invalid";
+        var normalized = userManager.NormalizeEmail(address);
+
+        // Straight to the columns, so the history never sees the name and email go: they would
+        // stay in it as the values before (ADR-0052). A new stamp ends whatever was still signed
+        // in, and a new concurrency stamp fails an Admin's change racing this one.
+        var erased = await db.Users
+            .Where(u => u.Id == id && u.Status == AccountStatus.Disabled && u.ErasedAt == null)
+            .ExecuteUpdateAsync(
+                set => set
+                    .SetProperty(u => u.FirstName, string.Empty)
+                    .SetProperty(u => u.LastName, string.Empty)
+                    .SetProperty(u => u.Email, address)
+                    .SetProperty(u => u.NormalizedEmail, normalized)
+                    .SetProperty(u => u.UserName, address)
+                    .SetProperty(u => u.NormalizedUserName, normalized)
+                    .SetProperty(u => u.EmailConfirmed, false)
+                    .SetProperty(u => u.PasswordHash, (string?)null)
+                    .SetProperty(u => u.PhoneNumber, (string?)null)
+                    .SetProperty(u => u.PhoneNumberConfirmed, false)
+                    .SetProperty(u => u.TwoFactorEnabled, false)
+                    .SetProperty(u => u.LockoutEnd, (DateTimeOffset?)null)
+                    .SetProperty(u => u.AccessFailedCount, 0)
+                    .SetProperty(u => u.MustChangePassword, false)
+                    .SetProperty(u => u.Language, (string?)null)
+                    .SetProperty(u => u.SecurityStamp, Guid.NewGuid().ToString("N"))
+                    .SetProperty(u => u.ConcurrencyStamp, Guid.NewGuid().ToString()),
+                cancellationToken);
+        if (erased == 0)
+        {
+            return false;
+        }
+
+        // Read after the update, so the save that writes these has nothing else to say.
+        var user = await db.Users.SingleAsync(u => u.Id == id, cancellationToken);
+        user.ErasedAt = erasedAt;
+        user.ManagerId = null;
+
+        await db.UserSessions.Where(s => s.UserId == id).ExecuteDeleteAsync(cancellationToken);
+        await db.KnownDevices.Where(d => d.UserId == id).ExecuteDeleteAsync(cancellationToken);
+
+        // Passkeys are Identity's from its schema version 3 on (ADR-0057), which the app always
+        // asks for; a context made without the app's options has no such table.
+        if (db.Model.FindEntityType(typeof(IdentityUserPasskey<Guid>)) is not null)
+        {
+            await db.UserPasskeys.Where(p => p.UserId == id).ExecuteDeleteAsync(cancellationToken);
+        }
+
+        await db.UserLogins.Where(l => l.UserId == id).ExecuteDeleteAsync(cancellationToken);
+        await db.UserTokens.Where(t => t.UserId == id).ExecuteDeleteAsync(cancellationToken);
+        await db.UserClaims.Where(c => c.UserId == id).ExecuteDeleteAsync(cancellationToken);
+        Forget(id);
+        return true;
+    }
+
     public async Task<IReadOnlyList<string>> CheckPasswordRulesAsync(string password)
     {
         var errors = new List<string>();
@@ -184,7 +244,7 @@ public sealed class UserAccounts(
     {
         var rows = await users
             .AsNoTracking()
-            .Select(u => new { u.Id, u.FirstName, u.LastName, u.Email, u.Status, u.ManagerId, u.CreatedAt, u.MustChangePassword, u.Language })
+            .Select(u => new { u.Id, u.FirstName, u.LastName, u.Email, u.Status, u.ManagerId, u.CreatedAt, u.MustChangePassword, u.Language, u.ErasedAt })
             .ToListAsync(cancellationToken);
         var ids = rows.Select(r => r.Id).ToList();
 
@@ -200,7 +260,7 @@ public sealed class UserAccounts(
         var managers = await db.Users
             .AsNoTracking()
             .Where(u => managerIds.Contains(u.Id))
-            .Select(u => new { u.Id, u.FirstName, u.LastName, u.Email })
+            .Select(u => new { u.Id, u.FirstName, u.LastName, u.Email, u.ErasedAt })
             .ToDictionaryAsync(u => u.Id, cancellationToken);
 
         var teamSizes = await db.Users
@@ -212,22 +272,24 @@ public sealed class UserAccounts(
 
         // Accounts have one role, but one could hold more (e.g. an existing Employee made Admin
         // by BootstrapAdmin). It counts as the highest: Admin, then Manager, then Employee.
+        // An erased account's placeholder address is nobody's (ADR-0074): it's shown as none.
         return rows.Select(r => new UserAccount(
                 r.Id,
                 r.FirstName,
                 r.LastName,
-                r.Email ?? string.Empty,
+                r.ErasedAt is null ? r.Email ?? string.Empty : string.Empty,
                 Roles.All.FirstOrDefault(role => roles[r.Id].Contains(role)) ?? Roles.Employee,
                 r.Status,
                 r.ManagerId,
                 r.ManagerId is { } m && managers.TryGetValue(m, out var manager)
-                    ? $"{manager.FirstName} {manager.LastName}".Trim() is { Length: > 0 } name ? name : manager.Email
+                    ? PersonNames.Display(manager.FirstName, manager.LastName, manager.Email, manager.ErasedAt is not null)
                     : null,
                 r.CreatedAt,
                 teamSizes.GetValueOrDefault(r.Id),
                 r.MustChangePassword)
             {
                 Language = r.Language,
+                ErasedAt = r.ErasedAt,
             })
             .ToList();
     }

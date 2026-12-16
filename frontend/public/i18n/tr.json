@@ -1702,6 +1702,12 @@
     "myData.download": "Verilerimi indir",
     "myData.hint": "Her metin düzenleyicinin açabildiği bir JSON dosyası; içindeki saatler ofisin saatine göredir.",
     "myData.downloaded": "Verileriniz {$file} olarak indirildi.",
-    "myData.tooMany": "Bu dakika içinde verilerinizi birkaç kez indirdiniz. Bir dakika sonra yeniden deneyin."
+    "myData.tooMany": "Bu dakika içinde verilerinizi birkaç kez indirdiniz. Bir dakika sonra yeniden deneyin.",
+    "users.erase": "Kişisel verileri sil",
+    "users.confirmErase": "{$name} adlı kişinin kişisel verileri kalıcı olarak silinsin mi? Adı, e-postası, parolası ve cihazları silinir; ileri tarihli rezervasyonları iptal edilir. Olanlar \"Eski kullanıcı\" adıyla kalır. Bu işlem geri alınamaz.",
+    "users.erased": "{$name} adlı kişinin kişisel verileri silindi.",
+    "history.field.erasedAt": "Kişisel veriler silindi",
+    "users.erasedOn": "Kişisel veriler silindi: {$INTERPOLATION}",
+    "guide.admin.erase": "Biri ayrıldığında hesabını devre dışı bırakın, ardından Kişisel verileri sil'e basın: adı, e-postası ve cihazları kalıcı olarak silinir, ileri tarihli rezervasyonları iptal edilir, olanlar \"Eski kullanıcı\" adıyla kalır."
   }
 }

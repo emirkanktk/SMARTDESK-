@@ -707,6 +707,25 @@ plan by the lift.
   answered within 30 days; here it takes a press, any time, without asking anyone. Five a minute
   at most, since it reads every table she's in (ADR-0073).
 
+### 42. Erasing a former employee
+
+- Before the demo, as the admin, add an employee on **Users** - Leyla Ayrılan, say - sign in
+  as her once, book a desk for next week with a note, and have the manager invite her to a
+  meeting. Back as the admin, **Disable** her.
+- On **Users**, **Disabled**: an active account has no **Erase personal data**; hers has. Press
+  it: the question says it's for good and what goes. **OK**: "The personal data of Leyla Ayrılan
+  was erased." Her row is now **Former user**, no email, "Personal data erased" with the date,
+  and nothing to press.
+- As the manager, the meeting has one person fewer; Leyla's desk is free again, and whoever
+  was waiting for it is offered it. Signing in with her email and password says they're wrong.
+- **History**, **Accounts**: her account's entries are all there - added, password changed,
+  disabled, and one more, "Personal data erased" - but her name reads "set" or "replaced", and
+  the account is **Former user**. Her desk booking's note reads the same way.
+- Point out: KVKK article 7 says personal data goes once there's no reason left to keep it;
+  the account stays so the past still adds up - who booked what, who reported a problem - but
+  nobody can tell who that was. It can't be undone, so it waits until the account is disabled,
+  and a manager's team has to go somewhere else first (ADR-0074).
+
 ## Talking points
 
 - **Structure:** standalone components and signals, one folder per screen, typed API clients in

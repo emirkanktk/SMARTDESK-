@@ -15,6 +15,7 @@ public sealed class AssignManagerCommandHandler(IUserAccounts accounts)
     {
         var account = await accounts.FindAsync(request.Id, cancellationToken)
             ?? throw new NotFoundException("Account", request.Id);
+        AccountAccess.EnsureNotErased(account);
         if (account.Role != Roles.Employee)
         {
             throw new ConflictException(Messages.Accounts_OnlyEmployeesInTeams);

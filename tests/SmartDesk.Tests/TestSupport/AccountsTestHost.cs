@@ -1,4 +1,5 @@
 using MediatR;
+using Moq;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
@@ -51,6 +52,8 @@ public sealed class AccountsTestHost : IDisposable
         services.AddScoped<IUserSessions, UserSessions>();
         services.AddScoped<IKnownDevices, KnownDevices>();
         services.AddSingleton<IPushSender>(Push);
+        services.AddSingleton(Reservations.Object);
+        services.AddSingleton(Inbox.Object);
         services.AddSingleton(Options.Create(new SessionOptions()));
         services.AddScoped<UserAccessCache>();
         services.AddSingleton<IRealtimeSessions>(RealtimeSessions);
@@ -76,6 +79,12 @@ public sealed class AccountsTestHost : IDisposable
     public CapturingPushSender Push { get; } = new();
 
     public RecordingRealtimeSessions RealtimeSessions { get; } = new();
+
+    // What the screens are told about bookings and inbox messages, e.g. when erasing a former
+    // employee cancels theirs (ADR-0074).
+    public Mock<IReservationNotifier> Reservations { get; } = new();
+
+    public Mock<IInboxNotifier> Inbox { get; } = new();
 
     public SqliteTestDatabase Database => _database;
 

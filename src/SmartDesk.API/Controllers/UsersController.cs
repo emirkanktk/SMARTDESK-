@@ -7,6 +7,7 @@ using SmartDesk.Application.Features.Accounts.Commands.ApproveAccount;
 using SmartDesk.Application.Features.Accounts.Commands.AssignManager;
 using SmartDesk.Application.Features.Accounts.Commands.ChangeAccountRole;
 using SmartDesk.Application.Features.Accounts.Commands.CreateAccount;
+using SmartDesk.Application.Features.Accounts.Commands.ErasePersonalData;
 using SmartDesk.Application.Features.Accounts.Commands.RejectAccount;
 using SmartDesk.Application.Features.Accounts.Commands.SetTemporaryPassword;
 using SmartDesk.Application.Features.Accounts.Commands.SetAccountStatus;
@@ -97,6 +98,15 @@ public sealed class UsersController(ISender sender) : ControllerBase
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
     public Task<UserAccount> Enable(Guid id, CancellationToken cancellationToken) =>
         sender.Send(new SetAccountStatusCommand(id, Enabled: true), cancellationToken);
+
+    // Erases a disabled former employee's personal data for good (ADR-0074): the account stays, as
+    // "Former user", with what happened; its bookings still to come are cancelled.
+    [HttpPost("{id:guid}/erase")]
+    [ProducesResponseType<UserAccount>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    public Task<UserAccount> Erase(Guid id, CancellationToken cancellationToken) =>
+        sender.Send(new ErasePersonalDataCommand(id), cancellationToken);
 
     // A temporary password the owner must replace at their next sign-in; their sessions end.
     [HttpPost("{id:guid}/password")]

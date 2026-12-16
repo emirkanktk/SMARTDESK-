@@ -143,6 +143,27 @@ describe('audit text', () => {
     ).toEqual([{ label: 'Password', text: 'set' }]);
   });
 
+  it("says when a former employee's data was erased, and only that their name was there (ADR-0074)", () => {
+    const erased = entry({
+      entityType: 'User',
+      entityId: 'u-gone',
+      action: 'Updated',
+      resourceId: null,
+      label: null,
+      changes: [
+        { property: 'FirstName', old: '***', new: '***' },
+        { property: 'ErasedAt', old: null, new: utc('2026-12-16T09:30') },
+      ],
+    });
+    const withFormerUser = { ...context, people: { ...context.people, 'u-gone': 'Former user' } };
+
+    expect(subject(erased, withFormerUser)).toBe('Former user');
+    expect(changeLines(erased, withFormerUser)).toEqual([
+      { label: 'First name', text: 'replaced' },
+      { label: 'Personal data erased', text: 'Wed 16 Dec 2026, 09:30' },
+    ]);
+  });
+
   it('names a lobby screen set up or taken down, and never its link (ADR-0064)', () => {
     const screen = (action: AuditEntry['action'], changes: AuditEntry['changes']) =>
       entry({

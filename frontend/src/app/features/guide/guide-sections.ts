@@ -176,6 +176,7 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
       $localize`:@@guide.admin.blocks:Block a resource for cleaning or repairs under Blocked windows; the bookings already there move to a free place like it, or are cancelled.`,
       $localize`:@@guide.admin.closedDays:Close the whole office for a day under Booking rules: all day, or from a time on an eve. You see first which bookings it runs into; they're cancelled or cut short, and their people told why. Turkey's public holidays can be added a year at a time.`,
       $localize`:@@guide.admin.users:Approve sign-ups, change roles and disable accounts in Users; see how the resources are used in the usage report.`,
+      $localize`:@@guide.admin.erase:When someone has left, disable their account, then Erase personal data: their name, email and devices go for good, their bookings still to come are cancelled, and what happened stays under "Former user".`,
       $localize`:@@guide.admin.history:Who cancelled a booking, or changed a room? History, under Admin, keeps every change: who made it, when, and what it was before.`,
       $localize`:@@guide.admin.lobby:A TV in the lobby can show the free rooms, the free desks and who's in, with nobody signed in: set it up under Lobby screens and open its link on the TV.`,
       $localize`:@@guide.admin.announcements:Tell the whole office something under Announcements: it shows at the top of everyone's dashboard and on the lobby screens until its last day, and can go to their phones too.`,

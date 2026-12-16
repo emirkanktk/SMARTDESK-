@@ -1716,7 +1716,8 @@ new tables.
 - `GET /api/audit` (Admin) lists it newest first, 50 a page, the next asked for with `before`, an
   entry's id in the order written; by area (bookings, resources, rules, problems, accounts),
   resource, row, person and time. The people and resources it mentions come named alongside.
-  Nothing in it is ever changed or deleted.
+  Nothing in it is ever deleted, nor changed - but for masking an erased former employee's
+  name and notes (ADR-0074).
 - **History** under Admin says it in words: what, which, who, when, and each changed column
   before and after, with filters. A resource's edit page links to its own.
 
@@ -2800,3 +2801,61 @@ new tables.
 - It's a copy for the person, not a backup: nothing reads it back in.
 - Correcting and erasing, the rest of article 11, aren't here: the name is changed on the
   profile, the rest by an admin.
+
+## ADR-0074: Erasing a former employee - the person goes, what happened stays
+
+**Decision:**
+- **An Admin, for a disabled account.** `POST /api/users/{id}/erase`, from **Erase personal
+  data** on the accounts screen, behind a question that says it's for good. Only for an account
+  switched off already - so never the caller's own - and not for a Manager whose team still has
+  members or resources: they go somewhere else first, as for a role change. It can't be undone.
+- **The account stays, as nobody.** The row isn't deleted - bookings, check-ins, problem reports,
+  announcements and the history point at it - but its name is emptied, its email becomes
+  `{id}@erased.invalid` (an address that can't receive mail, unique as Identity needs), and the
+  password, language, phone, lockout and team go. `ErasedAt` says when. Everywhere a person is
+  named - every screen, message, live event and the history - it reads **Former user**
+  (**Eski kullanıcı**), in the reader's language, through one `PersonNames.Display`; the
+  accounts list shows no email, and search never finds it. Nothing about it can change any
+  more: enabling, a password, a role, a team, erasing again are all 409.
+- **Every way of signing in goes**: sessions, the browsers known to it (ADR-0062), passkeys,
+  external logins, tokens, claims, and a new security stamp.
+- **What was only theirs goes**: devices with notifications on, the calendar link, notification
+  choices, favourites, places in waiting lists, their inbox, and the visitors they were still
+  expecting - someone else's name kept for a visit that won't happen.
+- **What's still to come is called off.** Their bookings that haven't ended are cancelled, the
+  people invited get a message from the Admin, and the time goes to whoever is waiting for it
+  (ADR-0043); they're taken off the meetings still to come, which every screen shows at once.
+  Everything is locked first and done in one transaction, like closing the office for a day
+  (ADR-0071).
+- **Their words go, wherever they stay**: their bookings' notes and the reasons theirs were
+  declined, why they couldn't come to a meeting, the notes copied into the messages about their
+  meetings and those they sent, and their visitors' notes.
+- **The history keeps what happened, not who they were.** This amends ADR-0052's "never
+  changed": every entry stays, but in their account's entries the first name, last name and
+  email become `***`, as a secret's value does, and the label - their name - goes; their
+  passkeys' entries lose the names they gave them; their bookings' and invitations' entries
+  keep their times and statuses with the notes and reasons as `***`. The name and email go
+  straight to the columns, around the history, so they never become its "before" values; the
+  erasure itself is one more entry on the account, `ErasedAt`, by the Admin.
+
+**Why:**
+- KVKK (Law 6698) article 7 has personal data erased, destroyed or anonymised once the reason
+  for processing it is gone, and article 11 lets a person ask for it; an employee who has left
+  is that case. Anonymising rather than deleting keeps the office's records honest - a room was
+  booked, a projector reported broken - while nobody can tell by whom.
+- Only once disabled: erasing is for someone who has left, and can't be taken back, so it
+  waits for the step that already means "they've gone" (ADR-0020).
+- "Former user" from one place rather than an empty string: every screen keeps working without
+  knowing about erasure, and nobody sees a blank where a person was.
+- One transaction: half an erasure - a name gone but the bookings still there, or the reverse -
+  would be worse than none.
+
+**Trade-offs:**
+- The request logs (Seq, ADR-0053) carry the user's id, never their name; they go by their own
+  retention. Emails already sent are in other people's mailboxes.
+- Free text other people wrote about them - a booking's note by someone else, a problem
+  report - isn't searched for their name; nothing in the app can tell which text names whom.
+- The organizer of a meeting they're taken off isn't sent a message; the meeting just shows one
+  person fewer. A visitor they were expecting isn't told either.
+- What's kept is pseudonymous rather than anonymous to someone with database access who
+  already knows the account's id - a trade for records that still add up.

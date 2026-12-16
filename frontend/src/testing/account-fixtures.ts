@@ -14,6 +14,7 @@ export function account(overrides: Partial<UserAccount> = {}): UserAccount {
     createdAt: '2026-09-01T08:00:00Z',
     teamSize: 0,
     mustChangePassword: false,
+    erasedAt: null,
     ...overrides,
     firstName,
     lastName,
