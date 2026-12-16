@@ -1,8 +1,9 @@
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpContext, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { Dashboard } from '../models/dashboard.model';
+import { SKIP_ERROR_NOTIFICATION } from '../interceptors/http-context.tokens';
+import { Dashboard, UsualDesk } from '../models/dashboard.model';
 
 @Injectable({ providedIn: 'root' })
 export class DashboardService {
@@ -15,6 +16,16 @@ export class DashboardService {
   getDashboard(timeZone: string): Observable<Dashboard> {
     const params = new HttpParams().set('timeZone', timeZone);
     return this.http.get<Dashboard>(`${environment.apiUrl}/dashboard`, { params });
+  }
+
+  /**
+   * The desk the user books most and the next days they could have it (ADR-0075); null when they
+   * have none. A card of its own: when it can't be loaded it just doesn't show, with no toast.
+   */
+  getUsualDesk(): Observable<UsualDesk | null> {
+    return this.http.get<UsualDesk | null>(`${environment.apiUrl}/dashboard/usual-desk`, {
+      context: new HttpContext().set(SKIP_ERROR_NOTIFICATION, true),
+    });
   }
 }
 

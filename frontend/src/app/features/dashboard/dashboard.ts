@@ -16,6 +16,7 @@ import { FavoriteToggle } from '../../shared/components/favorite-toggle/favorite
 import { Icon, IconName } from '../../shared/components/icon/icon';
 import { roomNowFor } from '../../shared/utils/room-now';
 import { DashboardAnnouncements } from './dashboard-announcements';
+import { DashboardUsualDesk } from './dashboard-usual-desk';
 import { DashboardWeek } from './dashboard-week';
 
 const TIME = 'HH:mm';
@@ -51,8 +52,8 @@ interface Tile {
 }
 
 /**
- * Today at a glance: the announcements showing (ADR-0065), counts, the user's favourite resources
- * and whether each is free (ADR-0051),
+ * Today at a glance: the announcements showing (ADR-0065), the user's usual desk to book in a tap
+ * (ADR-0075), counts, the user's favourite resources and whether each is free (ADR-0051),
  * what's in use right now, everything booked today and the user's next reservations. "Today" is
  * the browser's day (its time zone is sent to the API). Kept current by refetching on every
  * reservation event and once a minute, as bookings start and end.
@@ -65,6 +66,7 @@ interface Tile {
     Icon,
     FavoriteToggle,
     DashboardAnnouncements,
+    DashboardUsualDesk,
     DashboardWeek,
   ],
   selector: 'app-dashboard',

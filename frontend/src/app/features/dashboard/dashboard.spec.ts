@@ -86,7 +86,7 @@ describe('Dashboard', () => {
       imports: [Dashboard],
       providers: [
         provideRouter([]),
-        { provide: DashboardService, useValue: { getDashboard } },
+        { provide: DashboardService, useValue: { getDashboard, getUsualDesk: () => of(null) } },
         { provide: ReservationHubService, useValue: hub },
         {
           provide: AuthService,

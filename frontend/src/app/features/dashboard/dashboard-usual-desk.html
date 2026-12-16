@@ -1,0 +1,52 @@
+@if (desk(); as desk) {
+  @if (days().length > 0) {
+    <section class="card usual" aria-labelledby="usual-desk-heading">
+      <div class="head">
+        <h2 id="usual-desk-heading">
+          <app-icon name="laptop" />
+          <span i18n="@@usualDesk.title">Your usual desk</span>
+        </h2>
+        <p class="desk">
+          <strong>{{ desk.resourceName }}</strong>
+          <span class="text-muted">{{ desk.location }}</span>
+        </p>
+      </div>
+      <ul class="days">
+        @for (view of days(); track view.day.date) {
+          <li class="day" [attr.data-state]="view.day.state">
+            <span class="when">
+              <strong>{{ view.label }}</strong>
+              <span class="text-muted">{{ view.time }}</span>
+            </span>
+            @if (view.note) {
+              <span class="note">
+                @if (view.day.state === 'Booked') {
+                  <app-icon name="check" />
+                }
+                {{ view.note }}
+              </span>
+            }
+            @if (view.book) {
+              <button
+                type="button"
+                class="btn btn-sm"
+                [class.btn-primary]="view.day.state === 'Free'"
+                [class.btn-secondary]="view.day.state !== 'Free'"
+                [disabled]="booking() !== null"
+                [attr.aria-label]="view.actionLabel"
+                (click)="book(view)"
+              >
+                @if (booking() === view.day.date) {
+                  <span i18n="@@usualDesk.booking">Booking…</span>
+                } @else {
+                  {{ view.action }}
+                }
+              </button>
+            }
+          </li>
+        }
+      </ul>
+      <p class="why text-muted">{{ why() }}</p>
+    </section>
+  }
+}

@@ -1258,6 +1258,7 @@ leaves the resource out.
 | Method | Path | Auth | Command/Query | Notes |
 |---|---|---|---|---|
 | GET | `/api/dashboard?timeZone=Europe/Istanbul` | any authenticated user | `GetDashboardQuery` | today's reservations, resources currently in use, the caller's upcoming reservations Today's list, in-use list and the active-resource count cover only resources the caller may use; their own upcoming reservations are all theirs (ADR-0022). |
+| GET | `/api/dashboard/usual-desk` | any authenticated user | `GetUsualDeskQuery` | the caller's usual desk and the next days they could book it at their usual time (ADR-0075); 204 when they have none, or no day to offer it on. |
 
 `timeZone` is an IANA id - in the browser, `Intl.DateTimeFormat().resolvedOptions().timeZone`.
 It decides what "today" means: the server runs on UTC, so without it 01:30 in Istanbul would
@@ -1278,6 +1279,40 @@ still count as yesterday. Omitted → UTC. Unknown id → 400.
 
 Every list holds the reservation shape shown under Reservations. `stats.myUpcomingReservations`
 is the full count, while `myUpcoming` is capped at 5.
+
+`GET /api/dashboard/usual-desk` (ADR-0075): of the desks the caller may still use, the one they've
+booked most - not cancelled, starting in the last 56 days or later - if at least twice; ties go
+to the one booked most recently. Their usual time is the start and end they've booked it for
+most, on the office's clock; a booking over midnight has none. The days are the next 5 the
+office is open, from today and at most 28 days ahead, on which the desk kind's rules let that
+time be booked (ADR-0046): not a closed day (ADR-0071), not too far ahead, within office hours
+when the kind keeps to them. Today counts while 30 minutes of the usual time are still to come,
+from the next quarter hour. How many bookings one person may have is left to the booking.
+
+```json
+{
+  "resourceId": "…", "resourceName": "Desk 3-01", "location": "3rd Floor",
+  "timesBooked": 6,                 // in the last 56 days and ahead
+  "usualStart": "09:00:00",         // on the office's clock
+  "usualEnd": "18:00:00",
+  "reminderMinutes": 15,            // as the last booking at those times had it
+  "needsApproval": false,           // a desk the caller books waits for an Admin (ADR-0049)
+  "days": [                         // earliest first
+    {
+      "date": "2026-12-16",         // on the office's calendar
+      "startDateTime": "2026-12-16T07:15:00Z",   // today: from the next quarter hour
+      "endDateTime": "2026-12-16T15:00:00Z",
+      "state": "Free",              // Free | Booked | Taken | Blocked | OutOfUse
+      "booked": null,               // Booked: the desk the caller has then, this one or another
+      "instead": null               // Taken, Blocked, OutOfUse: the best free desk then - one the
+                                    // caller starred first, then one at the same location, then
+                                    // by name; null when none is
+    }
+  ]
+}
+```
+
+The dashboard books a day with `POST /api/reservations`, with its times and `reminderMinutes`.
 
 ## Who's in (ADR-0063)
 

@@ -2859,3 +2859,47 @@ new tables.
   person fewer. A visitor they were expecting isn't told either.
 - What's kept is pseudonymous rather than anonymous to someone with database access who
   already knows the account's id - a trade for records that still add up.
+
+## ADR-0075: The usual desk, booked in one tap from the dashboard
+
+**Decision:**
+- **Worked out, not set up.** `GET /api/dashboard/usual-desk` finds, of the desks the caller may
+  still use (ADR-0022), the one they've booked most - not cancelled, starting in the last eight
+  weeks or later - once they've booked it at least twice; a tie goes to the one booked most
+  recently. Their usual time is the start and end they've booked it for most, on the office's
+  clock (a booking over midnight has none), and the reminder is the one the last booking at that
+  time had. 204 when there's no such desk, or no day to offer it on.
+- **The next five days the office is open**, from today and no more than four weeks ahead, on
+  which the desk kind's rules let that time be booked (ADR-0046): a closed day (ADR-0071), a day
+  too far ahead, or one outside office hours for a kind kept to them is left out rather than
+  shown as a refusal. Today counts while half an hour of it is still to come, from the next
+  quarter hour.
+- **Each day says how it is**: `Free`; `Booked` - the caller has a desk then already, this one
+  or another, and the card says which; or `Taken`, `Blocked`, `OutOfUse`, with the best free
+  desk then as `instead`: one the caller starred (ADR-0051) first, then one at the same
+  location, then by name.
+- **One tap books it**, with the ordinary `POST /api/reservations`: the day's times, the usual
+  reminder, no note. Every check a booking makes still happens there - the slot, the rules, how
+  many one person may have, an Admin's approval (ADR-0049), which the button says as "Ask for
+  it". A 409 shows its own message and the card is asked for again.
+- **A card of its own on the dashboard**, under the announcements, shown only to someone with a
+  usual desk. It's asked for again every minute - today's time moves with the clock - and soon
+  after any booking changes; a failed load keeps what's shown, with no toast.
+
+**Why:**
+- Most desk bookings are the same desk at the same hours, day after day; the booking form asks
+  for both every time. Hot-desking apps live or die by how few taps the everyday booking takes.
+- From the bookings themselves rather than a "my desk" setting: nothing to keep up to date when
+  someone moves floor, and a desk that's become another team's simply stops being offered.
+- Five days rather than one: someone who comes in on Mondays and Wednesdays can plan their week
+  with two taps, and sees at once the days they're already booked.
+- The ordinary booking endpoint rather than a new one: the rules live in one place
+  (`BookingPolicy`), so the card can't book anything the form couldn't.
+
+**Trade-offs:**
+- Only desks: a meeting room's times and people vary too much for "the usual" to mean much.
+- The days don't know which weekdays someone comes in on: the card shows the office's next
+  open days and they tap the ones they want.
+- A day whose usual time breaks a rule is left out without saying why - the calendar and the
+  booking form say why when it matters.
+- Someone at their booking limit still sees the buttons; the booking's 409 says so.

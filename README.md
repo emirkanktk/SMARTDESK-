@@ -86,6 +86,11 @@ Docs: [Architecture](docs/ARCHITECTURE.md) Â· [Data model](docs/DATA_MODEL.md) Â
   account, the same on every device: the dashboard lists your favourites with whether each is
   free and a **Book** button, and the booking form has them first
   ([ADR-0051](docs/DECISIONS.md)).
+- **Your usual desk** - once you've booked a desk twice, the dashboard shows the one you book
+  most with the next five days the office is open, at the time you usually book it for: one tap
+  books a day, with the reminder you had last time. A day you've a desk already says so; on one
+  it's taken, closed or out of use, the best free desk then is the one to tap - a favourite
+  first, then one on the same floor ([ADR-0075](docs/DECISIONS.md)).
 - **In your own calendar** - "Add to calendar" on a booking or an invitation gives an `.ics`
   file that Outlook, Google Calendar or a phone's calendar adds. Or make a personal calendar link
   on your profile and subscribe to it once: the calendar then shows your bookings and the
@@ -520,7 +525,7 @@ Full shapes, rules and error codes: [`docs/API_CONTRACTS.md`](docs/API_CONTRACTS
 | Visitors | `GET /api/visits/mine`, `POST /api/visits`, `POST /api/visits/{id}/link`, `POST /api/visits/{id}/arrived`, `POST /api/visits/{id}/left`, `DELETE /api/visits/{id}`; `GET /api/visits?date=&timeZone=` (Admin); `GET /api/visits/{id}/invitation`, `POST /api/visits/{id}/invitation/arrived`, `POST /api/visits/{id}/invitation/left` (the link's token, no user) (ADR-0069) |
 | Meetings | `GET /api/reservations/invitees`, `GET /api/reservations/invited`, `POST /api/reservations/{id}/response` (ADR-0032) |
 | Inbox | `GET /api/inbox`, `GET /api/inbox/unread-count`, `POST /api/inbox/{id}/read`, `POST /api/inbox/read-all` |
-| Dashboard | `GET /api/dashboard?timeZone=Europe/Istanbul` |
+| Dashboard | `GET /api/dashboard?timeZone=Europe/Istanbul`; `GET /api/dashboard/usual-desk`, the usual desk (ADR-0075) |
 | Who's in | `GET /api/whos-in?date=&timeZone=` (ADR-0063); `GET /api/whos-in/teammates`, for the floor plan (ADR-0066); `GET /api/whos-in/week?date=&timeZone=`, the dashboard's week (ADR-0067) |
 | Reports | `GET /api/reports/usage?from=&to=&timeZone=` (Admin) |
 | History | `GET /api/audit?area=&resourceId=&userId=&from=&to=&before=` (Admin) (ADR-0052) |
